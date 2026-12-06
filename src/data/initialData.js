@@ -51,6 +51,14 @@ export const initialEvents = [
   },
 ];
 
+export const initialClients = [
+  { id: "client-1", name: "Ananya Rao & Rohan Mehta", email: "ananya.rohan@example.com", phone: "+91 98765 43210", source: "Referral", status: "Active", notes: "Wedding celebration on 11 December." },
+  { id: "client-2", name: "Vedo Events", email: "events@vedo.example", phone: "+91 98450 12345", source: "Partner", status: "Active", notes: "Corporate partner event." },
+  { id: "client-3", name: "Sanjana Rao", email: "sanjana.rao@example.com", phone: "+91 99000 12345", source: "Instagram", status: "Active", notes: "40th birthday celebration." },
+  { id: "client-4", name: "Nikhil Shetty & Tara Das", email: "nikhil.tara@example.com", phone: "+91 98800 56789", source: "Walk-in", status: "Active", notes: "Engagement event in January." },
+  { id: "client-5", name: "Northstar Technologies", email: "admin@northstar.example", phone: "+91 80400 12345", source: "Website", status: "Active", notes: "Q4 leadership summit." },
+];
+
 export const initialTasks = [
   {
     id: "task-1",
