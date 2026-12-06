@@ -17,10 +17,13 @@ const dateLabel = new Intl.DateTimeFormat("en-IN", {
   weekday: "long", day: "numeric", month: "long", year: "numeric",
 }).format(today);
 
+const newId = (prefix) => window.crypto?.randomUUID?.() ?? `${prefix}-${Date.now()}`;
+
 export default function App() {
   const [events, setEvents] = usePersistentState("kec_events", initialEvents);
   const [tasks, setTasks] = usePersistentState("kec_tasks", initialTasks);
   const [clients, setClients] = usePersistentState("kec_clients", initialClients);
+  const [payments, setPayments] = usePersistentState("kec_payments", []);
   const [activePage, setActivePage] = useState("Overview");
   const [menuOpen, setMenuOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
@@ -55,10 +58,29 @@ export default function App() {
   const addEvent = (eventData) => {
     setEvents((current) => [...current, {
       ...eventData,
-      id: window.crypto?.randomUUID?.() ?? `event-${Date.now()}`,
+      id: newId("event"),
     }]);
     setModalOpen(false);
     notify("Event added to your workspace");
+  };
+
+  const addClientEvent = (eventData) => {
+    setEvents((current) => [...current, {
+      ...eventData,
+      id: newId("event"),
+      budget: Number(eventData.budget) || 0,
+    }]);
+    notify("Event added to the client");
+  };
+
+  const addPayment = (paymentData) => {
+    setPayments((current) => [...current, {
+      ...paymentData,
+      id: newId("payment"),
+      amount: Number(paymentData.amount) || 0,
+      createdAt: new Date().toISOString(),
+    }]);
+    notify("Payment recorded");
   };
 
   const toggleTask = (taskId) => {
@@ -69,7 +91,7 @@ export default function App() {
 
   const saveClient = (clientData) => {
     setClients((current) => {
-      const id = clientData.id ?? window.crypto?.randomUUID?.() ?? `client-${Date.now()}`;
+      const id = clientData.id ?? newId("client");
       const exists = current.some((client) => client.id === id);
       return exists ? current.map((client) => client.id === id ? { ...clientData, id } : client) : [...current, { ...clientData, id }];
     });
@@ -91,43 +113,53 @@ export default function App() {
           onNotify={() => notify("You’re all caught up on notifications")}
         />
         <div className="content">
-          {activePage === "Clients" ? <ClientsPage clients={clients} events={events} onSave={saveClient} onNotify={notify} /> : <>
-          <section className="welcome">
-            <div>
-              <div className="eyebrow">{dateLabel}</div>
-              <h1>Your events, beautifully in hand.</h1>
-              <p>Here’s what’s happening across your Khushi Events projects.</p>
-            </div>
-            <button className="primary" onClick={() => setModalOpen(true)}><span className="plus">＋</span>Create new event</button>
-          </section>
+          {activePage === "Clients" ? (
+            <ClientsPage
+              clients={clients}
+              events={events}
+              payments={payments}
+              onSave={saveClient}
+              onNotify={notify}
+              onAddEvent={addClientEvent}
+              onAddPayment={addPayment}
+            />
+          ) : <>
+            <section className="welcome">
+              <div>
+                <div className="eyebrow">{dateLabel}</div>
+                <h1>Your events, beautifully in hand.</h1>
+                <p>Here’s what’s happening across your Khushi Events projects.</p>
+              </div>
+              <button className="primary" onClick={() => setModalOpen(true)}><span className="plus">＋</span>Create new event</button>
+            </section>
 
-          <StatsGrid eventCount={events.length} openTaskCount={openTasks} upcomingCount={upcomingCount} />
+            <StatsGrid eventCount={events.length} openTaskCount={openTasks} upcomingCount={upcomingCount} />
 
-          <div className="dashboard-grid">
-            <div className="main-column">
-              <UpcomingEvents
-                events={events}
-                query={query}
-                status={status}
-                onQueryChange={setQuery}
-                onStatusChange={setStatus}
-                onViewAll={() => notify(`${events.length} events in your workspace`)}
-              />
-              <VendorList onNavigate={navigate} />
+            <div className="dashboard-grid">
+              <div className="main-column">
+                <UpcomingEvents
+                  events={events}
+                  query={query}
+                  status={status}
+                  onQueryChange={setQuery}
+                  onStatusChange={setStatus}
+                  onViewAll={() => notify(`${events.length} events in your workspace`)}
+                />
+                <VendorList onNavigate={navigate} />
+              </div>
+              <div className="side-column">
+                <PriorityTasks
+                  tasks={tasks}
+                  onToggleTask={toggleTask}
+                  onSeeAll={() => navigate("Tasks & checklist")}
+                />
+                <BudgetSnapshot
+                  onNavigate={navigate}
+                  onAction={(action) => notify(`${action} — workspace is ready`)}
+                />
+              </div>
             </div>
-            <div className="side-column">
-              <PriorityTasks
-                tasks={tasks}
-                onToggleTask={toggleTask}
-                onSeeAll={() => navigate("Tasks & checklist")}
-              />
-              <BudgetSnapshot
-                onNavigate={navigate}
-                onAction={(action) => notify(`${action} — workspace is ready`)}
-              />
-            </div>
-          </div>
-          <footer className="footer-note">Made for the moments that matter · Khushi Event Creations</footer>
+            <footer className="footer-note">Made for the moments that matter · Khushi Event Creations</footer>
           </>}
         </div>
       </main>
