@@ -5,6 +5,7 @@ const fromRow = (row) => row && ({
   eventId: row.event_id,
   event: row.event_label,
   dueDate: row.due_date,
+  due: row.due_date ? new Date(`${row.due_date}T12:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short" }) : "No due date",
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
