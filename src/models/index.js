@@ -1,0 +1,21 @@
+import { createClientModel } from "./Client.js";
+import { createEventModel } from "./Event.js";
+import { createEventVendorModel } from "./EventVendor.js";
+import { createPaymentModel } from "./Payment.js";
+import { createTaskModel } from "./Task.js";
+import { createVendorModel } from "./Vendor.js";
+
+export function createModels(supabase) {
+  if (!supabase || typeof supabase.from !== "function") {
+    throw new Error("Pass a configured Supabase client to createModels().");
+  }
+
+  return {
+    clients: createClientModel(supabase),
+    events: createEventModel(supabase),
+    eventVendors: createEventVendorModel(supabase),
+    payments: createPaymentModel(supabase),
+    tasks: createTaskModel(supabase),
+    vendors: createVendorModel(supabase),
+  };
+}
