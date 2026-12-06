@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import BudgetSnapshot from "./components/BudgetSnapshot.jsx";
 import CreateEventModal from "./components/CreateEventModal.jsx";
+import ClientsPage from "./components/ClientsPage.jsx";
 import PriorityTasks from "./components/PriorityTasks.jsx";
 import Sidebar from "./components/Sidebar.jsx";
 import StatsGrid from "./components/StatsGrid.jsx";
@@ -8,7 +9,7 @@ import Toast from "./components/Toast.jsx";
 import Topbar from "./components/Topbar.jsx";
 import UpcomingEvents from "./components/UpcomingEvents.jsx";
 import VendorList from "./components/VendorList.jsx";
-import { initialEvents, initialTasks } from "./data/initialData.js";
+import { initialClients, initialEvents, initialTasks } from "./data/initialData.js";
 import { usePersistentState } from "./hooks/usePersistentState.js";
 
 const today = new Date();
@@ -19,6 +20,7 @@ const dateLabel = new Intl.DateTimeFormat("en-IN", {
 export default function App() {
   const [events, setEvents] = usePersistentState("kec_events", initialEvents);
   const [tasks, setTasks] = usePersistentState("kec_tasks", initialTasks);
+  const [clients, setClients] = usePersistentState("kec_clients", initialClients);
   const [activePage, setActivePage] = useState("Overview");
   const [menuOpen, setMenuOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
@@ -65,6 +67,14 @@ export default function App() {
     )));
   };
 
+  const saveClient = (clientData) => {
+    setClients((current) => {
+      const id = clientData.id ?? window.crypto?.randomUUID?.() ?? `client-${Date.now()}`;
+      const exists = current.some((client) => client.id === id);
+      return exists ? current.map((client) => client.id === id ? { ...clientData, id } : client) : [...current, { ...clientData, id }];
+    });
+  };
+
   return (
     <div className="app-shell">
       <Sidebar
@@ -81,6 +91,7 @@ export default function App() {
           onNotify={() => notify("You’re all caught up on notifications")}
         />
         <div className="content">
+          {activePage === "Clients" ? <ClientsPage clients={clients} events={events} onSave={saveClient} onNotify={notify} /> : <>
           <section className="welcome">
             <div>
               <div className="eyebrow">{dateLabel}</div>
@@ -117,6 +128,7 @@ export default function App() {
             </div>
           </div>
           <footer className="footer-note">Made for the moments that matter · Khushi Event Creations</footer>
+          </>}
         </div>
       </main>
 
