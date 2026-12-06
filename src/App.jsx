@@ -3,6 +3,7 @@ import BudgetSnapshot from "./components/BudgetSnapshot.jsx";
 import CreateEventModal from "./components/CreateEventModal.jsx";
 import ClientsPage from "./components/ClientsPage.jsx";
 import AuthPage from "./components/AuthPage.jsx";
+import PasswordRecoveryPage from "./components/PasswordRecoveryPage.jsx";
 import PriorityTasks from "./components/PriorityTasks.jsx";
 import Sidebar from "./components/Sidebar.jsx";
 import StatsGrid from "./components/StatsGrid.jsx";
@@ -91,6 +92,7 @@ async function migrateBrowserData(models) {
 export default function App() {
   const models = useMemo(() => supabase ? createModels(supabase) : null, []);
   const [session, setSession] = useState(null);
+  const [recoveryMode, setRecoveryMode] = useState(false);
   const [authReady, setAuthReady] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState("");
@@ -149,7 +151,8 @@ export default function App() {
       setSession(data?.session ?? null);
       setAuthReady(true);
     });
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, nextSession) => {
+      if (event === "PASSWORD_RECOVERY") setRecoveryMode(true);
       setSession(nextSession);
       setLoadError("");
       if (nextSession) loadWorkspace();
@@ -219,6 +222,7 @@ export default function App() {
   }, [events]);
 
   if (!authReady) return <main className="auth-screen"><div className="auth-card">Connecting to Supabase.</div></main>;
+  if (recoveryMode && session) return <PasswordRecoveryPage supabase={supabase} onComplete={() => setRecoveryMode(false)} />;
   if (!session) return <><AuthPage supabase={supabase} configured={supabaseConfigured} /><Toast message={toastMessage} /></>;
 
   return (
