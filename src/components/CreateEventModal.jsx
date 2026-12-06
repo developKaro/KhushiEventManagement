@@ -1,0 +1,42 @@
+import { useEffect, useRef, useState } from "react";
+
+const emptyForm = { name: "", client: "", type: "Wedding", date: "", venue: "", budget: "", status: "Planning" };
+
+export default function CreateEventModal({ open, onClose, onSave }) {
+  const [form, setForm] = useState(emptyForm);
+  const nameRef = useRef(null);
+
+  useEffect(() => {
+    if (open) nameRef.current?.focus();
+    const handleKey = (event) => { if (event.key === "Escape") onClose(); };
+    document.addEventListener("keydown", handleKey);
+    return () => document.removeEventListener("keydown", handleKey);
+  }, [open, onClose]);
+
+  if (!open) return null;
+
+  const update = (event) => setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
+  const submit = (event) => {
+    event.preventDefault();
+    onSave({ ...form, budget: Number(form.budget) || 0 });
+    setForm(emptyForm);
+  };
+
+  return (
+    <div className="overlay" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+      <form className="modal" onSubmit={submit} aria-labelledby="modal-title">
+        <div className="modal-head"><h2 id="modal-title">Create a new event</h2><button className="close" type="button" onClick={onClose} aria-label="Close">×</button></div>
+        <div className="form-grid">
+          <div className="field full"><label htmlFor="event-name">Event name</label><input ref={nameRef} id="event-name" className="control" name="name" value={form.name} onChange={update} required placeholder="e.g. Meera & Arjun’s Wedding" /></div>
+          <div className="field"><label htmlFor="event-client">Client name</label><input id="event-client" className="control" name="client" value={form.client} onChange={update} required placeholder="Client or couple" /></div>
+          <div className="field"><label htmlFor="event-type">Event type</label><select id="event-type" className="control" name="type" value={form.type} onChange={update}><option>Wedding</option><option>Corporate</option><option>Social celebration</option><option>Private event</option></select></div>
+          <div className="field"><label htmlFor="event-date">Event date</label><input id="event-date" className="control" name="date" type="date" value={form.date} onChange={update} required /></div>
+          <div className="field"><label htmlFor="event-venue">Venue / city</label><input id="event-venue" className="control" name="venue" value={form.venue} onChange={update} placeholder="Venue or location" /></div>
+          <div className="field"><label htmlFor="event-budget">Planned budget (₹)</label><input id="event-budget" className="control" name="budget" type="number" min="0" value={form.budget} onChange={update} placeholder="e.g. 2500000" /></div>
+          <div className="field"><label htmlFor="event-status">Status</label><select id="event-status" className="control" name="status" value={form.status} onChange={update}><option>Planning</option><option>Confirmed</option><option>Pending</option></select></div>
+        </div>
+        <div className="modal-actions"><button className="secondary" type="button" onClick={onClose}>Cancel</button><button className="primary" type="submit">Save event</button></div>
+      </form>
+    </div>
+  );
+}
