@@ -26,12 +26,18 @@ export default function ClientDetailsPage({
   onBack,
   onEdit,
   onAddEvent,
+  onUpdateEvent,
+  onDeleteEvent,
   onAddPayment,
+  onUpdatePayment,
+  onDeletePayment,
 }) {
   const [activeTab, setActiveTab] = useState("Events");
   const [showEventModal, setShowEventModal] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [paymentEventId, setPaymentEventId] = useState("");
+  const [editingEvent, setEditingEvent] = useState(null);
+  const [editingPayment, setEditingPayment] = useState(null);
 
   const clientEvents = useMemo(
     () => events.filter((event) => belongsToClient(event, client)),
@@ -54,15 +60,20 @@ export default function ClientDetailsPage({
     setShowPaymentModal(true);
   };
 
-  const saveEvent = (eventData) => {
-    onAddEvent(eventData);
-    setShowEventModal(false);
+  const saveEvent = async (eventData) => {
+    const saved = eventData.id ? await onUpdateEvent(eventData) : await onAddEvent(eventData);
+    if (saved) { setShowEventModal(false); setEditingEvent(null); }
   };
 
-  const savePayment = (paymentData) => {
-    onAddPayment(paymentData);
-    setShowPaymentModal(false);
-    setActiveTab("Payments");
+  const savePayment = async (paymentData) => {
+    const saved = paymentData.id ? await onUpdatePayment(paymentData) : await onAddPayment(paymentData);
+    if (saved) { setShowPaymentModal(false); setEditingPayment(null); setActiveTab("Payments"); }
+  };
+
+  const editPayment = (payment) => {
+    setEditingPayment(payment);
+    setPaymentEventId(String(payment.eventId));
+    setShowPaymentModal(true);
   };
 
   return (
@@ -126,7 +137,7 @@ export default function ClientDetailsPage({
           <div id="client-panel-events" className="client-tab-content" role="tabpanel" aria-labelledby="client-tab-events">
             <div className="client-tab-heading">
               <div><h2>Events</h2><p>Events and balances linked to this client.</p></div>
-              <button className="primary" onClick={() => setShowEventModal(true)}><span className="plus">+</span>Add event</button>
+              <button className="primary" onClick={() => { setEditingEvent(null); setShowEventModal(true); }}><span className="plus">+</span>Add event</button>
             </div>
             {clientEvents.length === 0 ? (
               <div className="empty detail-empty">No events linked to this client yet.</div>
@@ -150,7 +161,7 @@ export default function ClientDetailsPage({
                       </div>
                       <div className="client-event-card-actions">
                         <span>{event.type || "Event"}</span>
-                        <button className="client-action" onClick={() => openPayment(event.id)}>Add payment</button>
+                        <div className="record-actions"><button className="client-action" onClick={() => { setEditingEvent(event); setShowEventModal(true); }}>Edit event</button><button className="client-action danger-action" onClick={() => { if (window.confirm("Delete this event and its payments? This cannot be undone.")) onDeleteEvent(event); }}>Delete</button><button className="client-action" onClick={() => openPayment(event.id)}>Add payment</button></div>
                       </div>
                     </article>
                   );
@@ -171,7 +182,7 @@ export default function ClientDetailsPage({
             ) : (
               <div className="payment-table-wrap">
                 <table className="payment-table">
-                  <thead><tr><th>Date</th><th>Event</th><th>Method</th><th>Reference</th><th>Amount</th></tr></thead>
+                  <thead><tr><th>Date</th><th>Event</th><th>Method</th><th>Reference</th><th>Amount</th><th>Actions</th></tr></thead>
                   <tbody>{[...clientPayments].sort((a, b) => (b.date || "").localeCompare(a.date || "")).map((payment) => {
                     const event = clientEvents.find((item) => String(item.id) === String(payment.eventId));
                     return <tr key={payment.id}>
@@ -179,7 +190,7 @@ export default function ClientDetailsPage({
                       <td>{event?.name || "Event"}</td>
                       <td>{payment.method || "—"}</td>
                       <td>{payment.reference || "—"}</td>
-                      <td className="payment-amount">{money(payment.amount)}</td>
+                      <td className="payment-amount">{money(payment.amount)}</td><td><button className="client-action" onClick={() => editPayment(payment)}>Edit</button> <button className="client-action danger-action" onClick={() => { if (window.confirm("Delete this payment? This cannot be undone.")) onDeletePayment(payment); }}>Delete</button></td>
                     </tr>;
                   })}</tbody>
                 </table>
@@ -189,13 +200,14 @@ export default function ClientDetailsPage({
         )}
       </section>
 
-      {showEventModal && <ClientEventModal client={client} onClose={() => setShowEventModal(false)} onSave={saveEvent} />}
+      {showEventModal && <ClientEventModal client={client} event={editingEvent} onClose={() => { setShowEventModal(false); setEditingEvent(null); }} onSave={saveEvent} />}
       {showPaymentModal && <ClientPaymentModal
         client={client}
+        payment={editingPayment}
         events={clientEvents}
         payments={clientPayments}
         initialEventId={paymentEventId}
-        onClose={() => setShowPaymentModal(false)}
+        onClose={() => { setShowPaymentModal(false); setEditingPayment(null); }}
         onSave={savePayment}
       />}
     </section>
