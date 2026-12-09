@@ -329,3 +329,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .workspace-loading { margin-bottom: 12px; color: var(--muted); font-size: 12px; }
 .workspace-alert { margin-bottom: 12px; }
 .auth-card .field { display: grid; gap: 5px; }
+
+.record-actions { display: flex; flex-wrap: wrap; gap: 7px; justify-content: flex-end; }
+.danger-action { color: #a24444; }
+.payment-table td:last-child { white-space: nowrap; }
