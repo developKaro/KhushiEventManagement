@@ -6,7 +6,7 @@ const today = () => {
   return date.toISOString().slice(0, 10);
 };
 
-export default function ClientEventModal({ client, event, onClose, onSave }) {
+export default function ClientEventModal({ client, event, eventTypes = [], onClose, onSave }) {
   const [form, setForm] = useState({
     name: event?.name || "",
     type: event?.type || "Wedding",
@@ -34,7 +34,7 @@ export default function ClientEventModal({ client, event, onClose, onSave }) {
         <div className="modal-head"><div><h2 id="client-event-modal-title">{event ? "Edit event" : "Add event"}</h2><p className="modal-subtitle">For {client.name}</p></div><button className="close" type="button" onClick={onClose} aria-label="Close">×</button></div>
         <div className="form-grid">
           <div className="field full"><label htmlFor="client-event-name">Event name *</label><input className="control" id="client-event-name" value={form.name} onChange={update("name")} required autoFocus placeholder="e.g. Wedding reception" /></div>
-          <div className="field"><label htmlFor="client-event-type">Event type</label><select className="control" id="client-event-type" value={form.type} onChange={update("type")}><option>Wedding</option><option>Corporate</option><option>Social celebration</option><option>Private event</option></select></div>
+          <div className="field"><label htmlFor="client-event-type">Event type</label><select className="control" id="client-event-type" value={form.type} onChange={update("type")}>{!eventTypes.some((item) => item.name === form.type) && <option value={form.type}>{form.type}</option>}{eventTypes.map((item) => <option key={item.id} value={item.name}>{item.name}</option>)}</select></div>
           <div className="field"><label htmlFor="client-event-date">Event date *</label><input className="control" id="client-event-date" type="date" value={form.date} onChange={update("date")} required /></div>
           <div className="field"><label htmlFor="client-event-venue">Venue / city</label><input className="control" id="client-event-venue" value={form.venue} onChange={update("venue")} /></div>
           <div className="field"><label htmlFor="client-event-cost">Total event cost (₹) *</label><input className="control" id="client-event-cost" type="number" min="0" step="0.01" value={form.budget} onChange={update("budget")} required /></div>

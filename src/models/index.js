@@ -1,5 +1,6 @@
 import { createClientModel } from "./Client.js";
 import { createEventModel } from "./Event.js";
+import { createEventTypeModel } from "./EventType.js";
 import { createEventVendorModel } from "./EventVendor.js";
 import { createPaymentModel } from "./Payment.js";
 import { createTaskModel } from "./Task.js";
@@ -13,6 +14,7 @@ export function createModels(supabase) {
   return {
     clients: createClientModel(supabase),
     events: createEventModel(supabase),
+    eventTypes: createEventTypeModel(supabase),
     eventVendors: createEventVendorModel(supabase),
     payments: createPaymentModel(supabase),
     tasks: createTaskModel(supabase),

@@ -10,7 +10,7 @@ const belongsToClient = (event, client) => {
     || (client.companyName && (event.client || "").trim().toLowerCase() === client.companyName.trim().toLowerCase());
 };
 
-export default function ClientsPage({ clients, events, payments, onSave, onNotify, onAddEvent, onUpdateEvent, onDeleteEvent, onAddPayment, onUpdatePayment, onDeletePayment }) {
+export default function ClientsPage({ clients, events, payments, eventTypes = [], onSave, onNotify, onAddEvent, onUpdateEvent, onDeleteEvent, onAddPayment, onUpdatePayment, onDeletePayment }) {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("All clients");
   const [editing, setEditing] = useState(null);

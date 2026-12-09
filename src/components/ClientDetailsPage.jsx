@@ -200,7 +200,7 @@ export default function ClientDetailsPage({
         )}
       </section>
 
-      {showEventModal && <ClientEventModal client={client} event={editingEvent} onClose={() => { setShowEventModal(false); setEditingEvent(null); }} onSave={saveEvent} />}
+      {showEventModal && <ClientEventModal client={client} event={editingEvent} eventTypes={eventTypes} onClose={() => { setShowEventModal(false); setEditingEvent(null); }} onSave={saveEvent} />}
       {showPaymentModal && <ClientPaymentModal
         client={client}
         payment={editingPayment}

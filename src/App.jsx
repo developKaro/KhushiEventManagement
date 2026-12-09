@@ -101,6 +101,7 @@ export default function App() {
   const [clients, setClients] = useState([]);
   const [payments, setPayments] = useState([]);
   const [vendors, setVendors] = useState([]);
+  const [eventTypes, setEventTypes] = useState([]);
   const [activePage, setActivePage] = useState("Overview");
   const [menuOpen, setMenuOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
@@ -120,7 +121,13 @@ export default function App() {
     setLoadError("");
     try {
       await migrateBrowserData(models);
-      const [nextClients, rawEvents, nextTasks, nextPayments, nextVendors] = await Promise.all([
+      const defaultEventTypes = ["Wedding", "Corporate", "Social celebration", "Private event"];
+      const existingEventTypes = await models.eventTypes.list({ activeOnly: false });
+      const knownEventTypeNames = new Set(existingEventTypes.map((item) => item.name.trim().toLowerCase()));
+      for (const name of defaultEventTypes) {
+        if (!knownEventTypeNames.has(name.toLowerCase())) await models.eventTypes.create({ name });
+      }
+      const [nextClients, rawEvents, nextTasks, nextPayments, nextVendors, nextEventTypes] = await Promise.all([
         models.clients.list(), models.events.list(), models.tasks.list(), models.payments.list(), models.vendors.list(),
       ]);
       const nextEvents = rawEvents.map((event) => ({
@@ -131,7 +138,7 @@ export default function App() {
       setEvents(nextEvents);
       setTasks(nextTasks);
       setPayments(nextPayments);
-      setVendors(nextVendors);
+      setVendors(nextVendors);\n      setEventTypes(nextEventTypes);
     } catch (error) {
       setLoadError(error.message || "Could not load your Supabase data.");
     } finally {
@@ -157,7 +164,7 @@ export default function App() {
       setLoadError("");
       if (nextSession) loadWorkspace();
       else {
-        setClients([]); setEvents([]); setTasks([]); setPayments([]); setVendors([]);
+        setClients([]); setEvents([]); setTasks([]); setPayments([]); setVendors([]); setEventTypes([]);
       }
     });
     return () => { active = false; subscription.unsubscribe(); };
@@ -271,7 +278,7 @@ export default function App() {
           {loadError && <div className="workspace-alert" role="alert">{loadError}</div>}
           {loading && <div className="workspace-loading" role="status">Loading your workspace.</div>}
           {activePage === "Clients" ? (
-            <ClientsPage clients={clients} events={events} payments={payments} onSave={saveClient} onNotify={notify} onAddEvent={(data) => saveEvent(data)} onUpdateEvent={updateEvent} onDeleteEvent={deleteEvent} onAddPayment={addPayment} onUpdatePayment={updatePayment} onDeletePayment={deletePayment} />
+            <ClientsPage clients={clients} events={events} payments={payments} eventTypes={eventTypes} onSave={saveClient} onNotify={notify} onAddEvent={(data) => saveEvent(data)} onUpdateEvent={updateEvent} onDeleteEvent={deleteEvent} onAddPayment={addPayment} onUpdatePayment={updatePayment} onDeletePayment={deletePayment} />
           ) : <>
             <section className="welcome"><div><div className="eyebrow">{dateLabel}</div><h1>Your events, beautifully in hand.</h1><p>Here's what's happening across your Khushi Events projects.</p></div>
               <button className="primary" onClick={() => setModalOpen(true)}><span className="plus">+</span>Create new event</button></section>
@@ -287,7 +294,7 @@ export default function App() {
           </>}
         </div>
       </main>
-      <CreateEventModal open={modalOpen} clients={clients} onClose={() => setModalOpen(false)} onSave={(data) => saveEvent(data, true)} />
+      <CreateEventModal open={modalOpen} clients={clients} eventTypes={eventTypes} onClose={() => setModalOpen(false)} onSave={(data) => saveEvent(data, true)} />
       <Toast message={toastMessage} />
     </div>
   );
