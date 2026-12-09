@@ -35,6 +35,7 @@ export default function ClientsPage({ clients, events, payments, eventTypes = []
         client={selectedClient}
         events={events}
         payments={payments}
+        eventTypes={eventTypes}
         onBack={() => setSelectedClientId(null)}
         onEdit={setEditing}
         onAddEvent={onAddEvent}
