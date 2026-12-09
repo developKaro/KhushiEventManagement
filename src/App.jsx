@@ -138,7 +138,8 @@ export default function App() {
       setEvents(nextEvents);
       setTasks(nextTasks);
       setPayments(nextPayments);
-      setVendors(nextVendors);\n      setEventTypes(nextEventTypes);
+      setVendors(nextVendors);
+      setEventTypes(nextEventTypes);
     } catch (error) {
       setLoadError(error.message || "Could not load your Supabase data.");
     } finally {
