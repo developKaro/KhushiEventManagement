@@ -12,32 +12,32 @@ const today = () => {
   return date.toISOString().slice(0, 10);
 };
 
-export default function ClientPaymentModal({ client, events, payments, initialEventId, onClose, onSave }) {
+export default function ClientPaymentModal({ client, payment, events, payments, initialEventId, onClose, onSave }) {
   const [form, setForm] = useState({
-    eventId: String(initialEventId || events[0]?.id || ""),
-    amount: "",
-    date: today(),
-    method: "UPI",
-    reference: "",
-    notes: "",
+    eventId: String(payment?.eventId || initialEventId || events[0]?.id || ""),
+    amount: payment?.amount ?? "",
+    date: payment?.date || today(),
+    method: payment?.method || "UPI",
+    reference: payment?.reference || "",
+    notes: payment?.notes || "",
   });
 
   useEffect(() => {
     setForm({
-      eventId: String(initialEventId || events[0]?.id || ""),
-      amount: "",
-      date: today(),
-      method: "UPI",
-      reference: "",
-      notes: "",
+      eventId: String(payment?.eventId || initialEventId || events[0]?.id || ""),
+      amount: payment?.amount ?? "",
+      date: payment?.date || today(),
+      method: payment?.method || "UPI",
+      reference: payment?.reference || "",
+      notes: payment?.notes || "",
     });
-  }, [client.id, events, initialEventId]);
+  }, [client.id, events, initialEventId, payment]);
 
   const selectedEvent = events.find((event) => String(event.id) === String(form.eventId));
   const currentPending = useMemo(() => {
     if (!selectedEvent) return 0;
     const paid = payments
-      .filter((payment) => String(payment.eventId) === String(selectedEvent.id))
+      .filter((item) => String(item.eventId) === String(selectedEvent.id) && String(item.id) !== String(payment?.id || ""))
       .reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
     return Math.max((Number(selectedEvent.budget) || 0) - paid, 0);
   }, [payments, selectedEvent]);
@@ -50,6 +50,7 @@ export default function ClientPaymentModal({ client, events, payments, initialEv
     event.preventDefault();
     if (!selectedEvent || amount <= 0 || exceedsBalance) return;
     onSave({
+      id: payment?.id,
       clientId: client.id,
       eventId: selectedEvent.id,
       amount,
@@ -63,7 +64,7 @@ export default function ClientPaymentModal({ client, events, payments, initialEv
   return (
     <div className="overlay" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
       <form className="modal wide-modal" onSubmit={submit} aria-labelledby="client-payment-modal-title">
-        <div className="modal-head"><div><h2 id="client-payment-modal-title">Record payment</h2><p className="modal-subtitle">{client.name}</p></div><button className="close" type="button" onClick={onClose} aria-label="Close">×</button></div>
+        <div className="modal-head"><div><h2 id="client-payment-modal-title">{payment ? "Edit payment" : "Record payment"}</h2><p className="modal-subtitle">{client.name}</p></div><button className="close" type="button" onClick={onClose} aria-label="Close">×</button></div>
         <div className="payment-balance-preview">
           <div><span>Pending now</span><strong>{money(currentPending)}</strong></div>
           <div className="balance-after"><span>Pending after this payment</span><strong>{money(remainingAfter)}</strong></div>
@@ -77,7 +78,7 @@ export default function ClientPaymentModal({ client, events, payments, initialEv
           <div className="field full"><label htmlFor="payment-notes">Notes</label><textarea className="control client-notes-input" id="payment-notes" rows="2" value={form.notes} onChange={update("notes")} /></div>
         </div>
         {exceedsBalance && <p className="payment-validation">Payment amount cannot be more than the pending balance.</p>}
-        <div className="modal-actions"><button className="secondary" type="button" onClick={onClose}>Cancel</button><button className="primary" type="submit" disabled={!selectedEvent || amount <= 0 || exceedsBalance}>Save payment</button></div>
+        <div className="modal-actions"><button className="secondary" type="button" onClick={onClose}>Cancel</button><button className="primary" type="submit" disabled={!selectedEvent || amount <= 0 || exceedsBalance}>{payment ? "Save changes" : "Save payment"}</button></div>
       </form>
     </div>
   );
