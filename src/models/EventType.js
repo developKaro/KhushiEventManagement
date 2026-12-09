@@ -22,7 +22,7 @@ export function createEventTypeModel(supabase) {
       const existing = await this.list({ activeOnly: false });
       const duplicate = existing.find((item) => item.name.toLowerCase() === name.toLowerCase());
       if (duplicate) return duplicate;
-      const row = await run(table().upsert({ name, is_active: eventType.isActive ?? true }, { onConflict: "owner_id,name", ignoreDuplicates: true }).select("*").single());
+      const row = await run(table().upsert({ name, is_active: eventType.isActive ?? true }, { onConflict: "owner_id,name" }).select("*").single());
       return fromRow(row);
     },
 
