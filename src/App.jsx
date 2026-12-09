@@ -193,6 +193,43 @@ export default function App() {
     } catch (error) { notify(error.message || "Could not save event"); }
   };
 
+  const updateEvent = async (data) => {
+    try {
+      const paid = payments.filter((p) => String(p.eventId) === String(data.id)).reduce((sum, p) => sum + Number(p.amount || 0), 0);
+      if (Number(data.budget) < paid) throw new Error("Event cost cannot be below the amount already paid.");
+      const saved = await models.events.update(data.id, data);
+      setEvents((rows) => rows.map((row) => row.id === saved.id ? { ...saved, client: clients.find((x) => String(x.id) === String(saved.clientId))?.name || row.client } : row));
+      notify("Event updated"); return saved;
+    } catch (error) { notify(error.message || "Could not update event"); }
+  };
+
+  const deleteEvent = async (data) => {
+    try {
+      const related = payments.filter((p) => String(p.eventId) === String(data.id));
+      for (const payment of related) await models.payments.remove(payment.id);
+      await models.events.remove(data.id);
+      setPayments((rows) => rows.filter((p) => String(p.eventId) !== String(data.id)));
+      setEvents((rows) => rows.filter((e) => e.id !== data.id));
+      notify("Event and related payments deleted");
+    } catch (error) { notify(error.message || "Could not delete event"); }
+  };
+
+  const updatePayment = async (data) => {
+    try {
+      const saved = await models.payments.update(data.id, data);
+      setPayments((rows) => rows.map((row) => row.id === saved.id ? saved : row));
+      notify("Payment updated"); return saved;
+    } catch (error) { notify(error.message || "Could not update payment"); }
+  };
+
+  const deletePayment = async (data) => {
+    try {
+      await models.payments.remove(data.id);
+      setPayments((rows) => rows.filter((row) => row.id !== data.id));
+      notify("Payment deleted");
+    } catch (error) { notify(error.message || "Could not delete payment"); }
+  };
+
   const addPayment = async (paymentData) => {
     try {
       const saved = await models.payments.create(paymentData);
@@ -234,7 +271,7 @@ export default function App() {
           {loadError && <div className="workspace-alert" role="alert">{loadError}</div>}
           {loading && <div className="workspace-loading" role="status">Loading your workspace.</div>}
           {activePage === "Clients" ? (
-            <ClientsPage clients={clients} events={events} payments={payments} onSave={saveClient} onNotify={notify} onAddEvent={(data) => saveEvent(data)} onAddPayment={addPayment} />
+            <ClientsPage clients={clients} events={events} payments={payments} onSave={saveClient} onNotify={notify} onAddEvent={(data) => saveEvent(data)} onUpdateEvent={updateEvent} onDeleteEvent={deleteEvent} onAddPayment={addPayment} onUpdatePayment={updatePayment} onDeletePayment={deletePayment} />
           ) : <>
             <section className="welcome"><div><div className="eyebrow">{dateLabel}</div><h1>Your events, beautifully in hand.</h1><p>Here's what's happening across your Khushi Events projects.</p></div>
               <button className="primary" onClick={() => setModalOpen(true)}><span className="plus">+</span>Create new event</button></section>
