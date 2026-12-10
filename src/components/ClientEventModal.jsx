@@ -17,8 +17,8 @@ export default function ClientEventModal({ client, event, eventTypes = [], onClo
   });
 
   const update = (field) => (event) => setForm((current) => ({ ...current, [field]: event.target.value }));
-  const submit = (event) => {
-    event.preventDefault();
+  const submit = (submitEvent) => {
+    submitEvent.preventDefault();
     onSave({
       ...form,
       id: event?.id,
