@@ -23,6 +23,7 @@ export default function ClientDetailsPage({
   client,
   events,
   payments,
+  eventTypes = [],
   onBack,
   onEdit,
   onAddEvent,
