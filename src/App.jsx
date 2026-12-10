@@ -102,6 +102,7 @@ export default function App() {
   const [payments, setPayments] = useState([]);
   const [vendors, setVendors] = useState([]);
   const [eventTypes, setEventTypes] = useState([]);
+  const [quotations, setQuotations] = useState([]);
   const [activePage, setActivePage] = useState("Overview");
   const [menuOpen, setMenuOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
@@ -127,8 +128,8 @@ export default function App() {
       for (const name of defaultEventTypes) {
         if (!knownEventTypeNames.has(name.toLowerCase())) await models.eventTypes.create({ name });
       }
-      const [nextClients, rawEvents, nextTasks, nextPayments, nextVendors, nextEventTypes] = await Promise.all([
-        models.clients.list(), models.events.list(), models.tasks.list(), models.payments.list(), models.vendors.list(), models.eventTypes.list(),
+      const [nextClients, rawEvents, nextTasks, nextPayments, nextVendors, nextEventTypes, nextQuotations] = await Promise.all([
+        models.clients.list(), models.events.list(), models.tasks.list(), models.payments.list(), models.vendors.list(), models.eventTypes.list(), models.quotations.list(),
       ]);
       const nextEvents = rawEvents.map((event) => ({
         ...event,
@@ -140,6 +141,7 @@ export default function App() {
       setPayments(nextPayments);
       setVendors(nextVendors);
       setEventTypes(nextEventTypes);
+      setQuotations(nextQuotations);
     } catch (error) {
       setLoadError(error.message || "Could not load your Supabase data.");
     } finally {
@@ -165,7 +167,7 @@ export default function App() {
       setLoadError("");
       if (nextSession) loadWorkspace();
       else {
-        setClients([]); setEvents([]); setTasks([]); setPayments([]); setVendors([]); setEventTypes([]);
+        setClients([]); setEvents([]); setTasks([]); setPayments([]); setVendors([]); setEventTypes([]); setQuotations([]);
       }
     });
     return () => { active = false; subscription.unsubscribe(); };
@@ -247,6 +249,28 @@ export default function App() {
     } catch (error) { notify(error.message || "Could not record payment"); }
   };
 
+  const saveQuotation = async (quotationData) => {
+    try {
+      const saved = quotationData.id
+        ? await models.quotations.update(quotationData.id, quotationData)
+        : await models.quotations.create(quotationData);
+      setQuotations((current) => quotationData.id
+        ? current.map((item) => item.id === saved.id ? saved : item)
+        : [saved, ...current]);
+      notify(quotationData.id ? "Quotation updated" : "Quotation created");
+      return saved;
+    } catch (error) { notify(error.message || "Could not save quotation"); }
+  };
+
+  const loadQuotationAudit = async (quotationId) => {
+    try {
+      return await models.quotations.listAudit(quotationId);
+    } catch (error) {
+      notify(error.message || "Could not load quotation history");
+      return [];
+    }
+  };
+
   const toggleTask = async (taskId) => {
     const task = tasks.find((item) => item.id === taskId);
     if (!task) return;
@@ -279,7 +303,7 @@ export default function App() {
           {loadError && <div className="workspace-alert" role="alert">{loadError}</div>}
           {loading && <div className="workspace-loading" role="status">Loading your workspace.</div>}
           {activePage === "Clients" ? (
-            <ClientsPage clients={clients} events={events} payments={payments} eventTypes={eventTypes} onSave={saveClient} onNotify={notify} onAddEvent={(data) => saveEvent(data)} onUpdateEvent={updateEvent} onDeleteEvent={deleteEvent} onAddPayment={addPayment} onUpdatePayment={updatePayment} onDeletePayment={deletePayment} />
+            <ClientsPage clients={clients} events={events} payments={payments} eventTypes={eventTypes} quotations={quotations} onSaveQuotation={saveQuotation} onLoadQuotationAudit={loadQuotationAudit} onSave={saveClient} onNotify={notify} onAddEvent={(data) => saveEvent(data)} onUpdateEvent={updateEvent} onDeleteEvent={deleteEvent} onAddPayment={addPayment} onUpdatePayment={updatePayment} onDeletePayment={deletePayment} />
           ) : <>
             <section className="welcome"><div><div className="eyebrow">{dateLabel}</div><h1>Your events, beautifully in hand.</h1><p>Here's what's happening across your Khushi Events projects.</p></div>
               <button className="primary" onClick={() => setModalOpen(true)}><span className="plus">+</span>Create new event</button></section>

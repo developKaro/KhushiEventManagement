@@ -10,7 +10,7 @@ const belongsToClient = (event, client) => {
     || (client.companyName && (event.client || "").trim().toLowerCase() === client.companyName.trim().toLowerCase());
 };
 
-export default function ClientsPage({ clients, events, payments, eventTypes = [], onSave, onNotify, onAddEvent, onUpdateEvent, onDeleteEvent, onAddPayment, onUpdatePayment, onDeletePayment }) {
+export default function ClientsPage({ clients, events, payments, eventTypes = [], quotations = [], onSaveQuotation, onLoadQuotationAudit, onSave, onNotify, onAddEvent, onUpdateEvent, onDeleteEvent, onAddPayment, onUpdatePayment, onDeletePayment }) {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("All clients");
   const [editing, setEditing] = useState(null);
@@ -36,6 +36,9 @@ export default function ClientsPage({ clients, events, payments, eventTypes = []
         events={events}
         payments={payments}
         eventTypes={eventTypes}
+        quotations={quotations.filter((quotation) => String(quotation.clientId) === String(selectedClient.id))}
+        onSaveQuotation={onSaveQuotation}
+        onLoadQuotationAudit={onLoadQuotationAudit}
         onBack={() => setSelectedClientId(null)}
         onEdit={setEditing}
         onAddEvent={onAddEvent}

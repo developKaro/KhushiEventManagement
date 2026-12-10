@@ -3,6 +3,7 @@ import { createEventModel } from "./Event.js";
 import { createEventTypeModel } from "./EventType.js";
 import { createEventVendorModel } from "./EventVendor.js";
 import { createPaymentModel } from "./Payment.js";
+import { createQuotationModel } from "./Quotation.js";
 import { createTaskModel } from "./Task.js";
 import { createVendorModel } from "./Vendor.js";
 
@@ -17,6 +18,7 @@ export function createModels(supabase) {
     eventTypes: createEventTypeModel(supabase),
     eventVendors: createEventVendorModel(supabase),
     payments: createPaymentModel(supabase),
+    quotations: createQuotationModel(supabase),
     tasks: createTaskModel(supabase),
     vendors: createVendorModel(supabase),
   };

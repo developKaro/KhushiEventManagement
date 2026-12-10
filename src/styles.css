@@ -333,3 +333,31 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 .record-actions { display: flex; flex-wrap: wrap; gap: 7px; justify-content: flex-end; }
 .danger-action { color: #a24444; }
 .payment-table td:last-child { white-space: nowrap; }
+
+.quotation-status { display: inline-flex; align-items: center; border-radius: 999px; padding: 5px 9px; background: #f3efe7; color: #6b5941; font-size: 10px; font-weight: 650; white-space: nowrap; }
+.quotation-status.status-confirmed { color: var(--green); background: var(--green-soft); }
+.quotation-status.status-rejected { color: #a24444; background: #fbeeee; }
+.quotation-status.status-submitted-to-client { color: var(--blue); background: var(--blue-soft); }
+.quotation-status.status-inprogress, .quotation-status.status-need-update { color: var(--gold-dark); background: var(--gold-soft); }
+.quotation-modal { width: min(760px, 100%); }
+.quotation-textarea { min-height: 70px; resize: vertical; }
+.quotation-table td { vertical-align: top; }
+.quotation-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-bottom: 16px; }
+.quotation-detail-card { padding: 20px; }
+.quotation-full-width { grid-column: 1 / -1; }
+.quotation-detail-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; }
+.quotation-detail-list { display: grid; gap: 12px; margin-top: 17px; }
+.quotation-detail-list > div { display: grid; gap: 5px; min-width: 0; }
+.quotation-detail-list span { color: var(--muted); font-size: 11px; }
+.quotation-detail-list strong { font-size: 13px; font-weight: 550; overflow-wrap: anywhere; white-space: pre-wrap; }
+.quotation-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.quotation-fields > div:last-child { grid-column: 1 / -1; }
+.quotation-audit-panel { overflow: hidden; }
+.quotation-audit-panel .panel-head { padding: 17px 20px; }
+.quotation-audit-panel .payment-table td { max-width: 320px; overflow-wrap: anywhere; white-space: pre-wrap; }
+@media (max-width: 700px) {
+  .quotation-detail-grid, .quotation-fields { grid-template-columns: 1fr; }
+  .quotation-full-width, .quotation-fields > div:last-child { grid-column: auto; }
+  .quotation-detail-card { padding: 16px; }
+  .quotation-audit-panel .panel-head { padding: 15px; }
+}

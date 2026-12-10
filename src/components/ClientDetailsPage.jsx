@@ -1,6 +1,8 @@
 import { useMemo, useState } from "react";
 import ClientEventModal from "./ClientEventModal.jsx";
 import ClientPaymentModal from "./ClientPaymentModal.jsx";
+import ClientQuotationModal from "./ClientQuotationModal.jsx";
+import ClientQuotationDetails from "./ClientQuotationDetails.jsx";
 
 const money = (amount) => new Intl.NumberFormat("en-IN", {
   style: "currency",
@@ -24,6 +26,9 @@ export default function ClientDetailsPage({
   events,
   payments,
   eventTypes = [],
+  quotations = [],
+  onSaveQuotation,
+  onLoadQuotationAudit,
   onBack,
   onEdit,
   onAddEvent,
@@ -39,6 +44,10 @@ export default function ClientDetailsPage({
   const [paymentEventId, setPaymentEventId] = useState("");
   const [editingEvent, setEditingEvent] = useState(null);
   const [editingPayment, setEditingPayment] = useState(null);
+  const [showQuotationModal, setShowQuotationModal] = useState(false);
+  const [editingQuotation, setEditingQuotation] = useState(null);
+  const [selectedQuotation, setSelectedQuotation] = useState(null);
+  const [quotationAudit, setQuotationAudit] = useState([]);
 
   const clientEvents = useMemo(
     () => events.filter((event) => belongsToClient(event, client)),
@@ -52,6 +61,7 @@ export default function ClientDetailsPage({
     )),
     [payments, client.id, eventIds],
   );
+  const clientQuotations = quotations;
   const totalCost = clientEvents.reduce((sum, event) => sum + (Number(event.budget) || 0), 0);
   const totalPaid = clientPayments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
   const pending = Math.max(totalCost - totalPaid, 0);
@@ -69,6 +79,27 @@ export default function ClientDetailsPage({
   const savePayment = async (paymentData) => {
     const saved = paymentData.id ? await onUpdatePayment(paymentData) : await onAddPayment(paymentData);
     if (saved) { setShowPaymentModal(false); setEditingPayment(null); setActiveTab("Payments"); }
+  };
+
+  const viewQuotation = async (quotation) => {
+    setSelectedQuotation(quotation);
+    setQuotationAudit(await onLoadQuotationAudit(quotation.id));
+  };
+
+  const saveQuotation = async (data) => {
+    const saved = await onSaveQuotation({ ...data, clientId: client.id });
+    if (saved) {
+      setShowQuotationModal(false);
+      setEditingQuotation(null);
+      setSelectedQuotation(saved);
+      setQuotationAudit(await onLoadQuotationAudit(saved.id));
+    }
+  };
+
+  const editQuotation = (quotation) => {
+    setEditingQuotation(quotation);
+    setSelectedQuotation(null);
+    setShowQuotationModal(true);
   };
 
   const editPayment = (payment) => {
@@ -118,7 +149,7 @@ export default function ClientDetailsPage({
 
       <section className="panel client-tabs-panel">
         <div className="client-tab-list" role="tablist" aria-label="Client records">
-          {["Events", "Payments"].map((tab) => (
+          {["Events", "Payments", "Quotations"].map((tab) => (
             <button
               key={tab}
               id={`client-tab-${tab.toLowerCase()}`}
@@ -129,7 +160,7 @@ export default function ClientDetailsPage({
               onClick={() => setActiveTab(tab)}
             >
               {tab}
-              <span>{tab === "Events" ? clientEvents.length : clientPayments.length}</span>
+              <span>{tab === "Events" ? clientEvents.length : tab === "Payments" ? clientPayments.length : clientQuotations.length}</span>
             </button>
           ))}
         </div>
@@ -170,13 +201,11 @@ export default function ClientDetailsPage({
               </div>
             )}
           </div>
-        ) : (
+        ) : activeTab === "Payments" ? (
           <div id="client-panel-payments" className="client-tab-content" role="tabpanel" aria-labelledby="client-tab-payments">
             <div className="client-tab-heading">
               <div><h2>Payments</h2><p>Payments received and the remaining client balance.</p></div>
-              <button className="primary" onClick={() => openPayment()} disabled={clientEvents.length === 0}>
-                <span className="plus">+</span>Add payment
-              </button>
+              <button className="primary" onClick={() => openPayment()} disabled={clientEvents.length === 0}><span className="plus">+</span>Add payment</button>
             </div>
             {clientPayments.length === 0 ? (
               <div className="empty detail-empty">{clientEvents.length ? "No payments recorded yet." : "Add an event before recording a payment."}</div>
@@ -187,11 +216,37 @@ export default function ClientDetailsPage({
                   <tbody>{[...clientPayments].sort((a, b) => (b.date || "").localeCompare(a.date || "")).map((payment) => {
                     const event = clientEvents.find((item) => String(item.id) === String(payment.eventId));
                     return <tr key={payment.id}>
-                      <td>{formatDate(payment.date)}</td>
-                      <td>{event?.name || "Event"}</td>
-                      <td>{payment.method || "—"}</td>
-                      <td>{payment.reference || "—"}</td>
-                      <td className="payment-amount">{money(payment.amount)}</td><td><button className="client-action" onClick={() => editPayment(payment)}>Edit</button> <button className="client-action danger-action" onClick={() => { if (window.confirm("Delete this payment? This cannot be undone.")) onDeletePayment(payment); }}>Delete</button></td>
+                      <td>{formatDate(payment.date)}</td><td>{event?.name || "Event"}</td><td>{payment.method || "—"}</td><td>{payment.reference || "—"}</td>
+                      <td className="payment-amount">{money(payment.amount)}</td>
+                      <td><button className="client-action" onClick={() => editPayment(payment)}>Edit</button> <button className="client-action danger-action" onClick={() => { if (window.confirm("Delete this payment? This cannot be undone.")) onDeletePayment(payment); }}>Delete</button></td>
+                    </tr>;
+                  })}</tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div id="client-panel-quotations" className="client-tab-content" role="tabpanel" aria-labelledby="client-tab-quotations">
+            <div className="client-tab-heading">
+              <div><h2>Quotations</h2><p>Create, submit, and track quotations for this client’s events.</p></div>
+              <button className="primary" disabled={clientEvents.length === 0} onClick={() => { setEditingQuotation(null); setShowQuotationModal(true); }}><span className="plus">+</span>Create quotation</button>
+            </div>
+            {clientEvents.length === 0 ? (
+              <div className="empty detail-empty">Add an event before creating a quotation.</div>
+            ) : clientQuotations.length === 0 ? (
+              <div className="empty detail-empty">No quotations for this client yet.</div>
+            ) : (
+              <div className="payment-table-wrap">
+                <table className="payment-table quotation-table">
+                  <thead><tr><th>Quotation ID</th><th>Title</th><th>Event</th><th>Amount</th><th>Status</th><th>Valid until</th><th>Actions</th></tr></thead>
+                  <tbody>{clientQuotations.map((quotation) => {
+                    const event = clientEvents.find((item) => String(item.id) === String(quotation.eventId));
+                    return <tr key={quotation.id}>
+                      <td><button className="client-name-link" onClick={() => viewQuotation(quotation)}>{quotation.quotationNumber}</button></td>
+                      <td>{quotation.title}</td><td>{event?.name || "Event"}</td><td className="payment-amount">{money(quotation.amount)}</td>
+                      <td><span className={`quotation-status status-${quotation.status.toLowerCase().replaceAll(" ", "-")}`}>{quotation.status}</span></td>
+                      <td>{formatDate(quotation.validUntil)}</td>
+                      <td><button className="client-action" onClick={() => editQuotation(quotation)}>Edit</button></td>
                     </tr>;
                   })}</tbody>
                 </table>
@@ -202,6 +257,13 @@ export default function ClientDetailsPage({
       </section>
 
       {showEventModal && <ClientEventModal client={client} event={editingEvent} eventTypes={eventTypes} onClose={() => { setShowEventModal(false); setEditingEvent(null); }} onSave={saveEvent} />}
+      {showQuotationModal && <ClientQuotationModal
+        client={client}
+        events={clientEvents}
+        quotation={editingQuotation}
+        onClose={() => { setShowQuotationModal(false); setEditingQuotation(null); }}
+        onSave={saveQuotation}
+      />}
       {showPaymentModal && <ClientPaymentModal
         client={client}
         payment={editingPayment}
