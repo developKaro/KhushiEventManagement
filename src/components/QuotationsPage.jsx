@@ -34,7 +34,6 @@ export default function QuotationsPage({ clients, events, quotations, onSaveQuot
 
   const editQuotation = (quotation) => {
     setEditingQuotation(quotation);
-    setSelectedQuotation(null);
     setShowModal(true);
   };
 
