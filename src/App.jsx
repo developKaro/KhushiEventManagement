@@ -47,7 +47,7 @@ const asDate = (value) => {
 
 async function migrateBrowserData(models) {
   const [clients, events, tasks, payments, vendors] = await Promise.all([
-    models.clients.list(), models.events.list(), models.tasks.list(), models.payments.list(), models.vendors.list(), models.eventTypes.list(),
+    models.clients.list(), models.events.list(), models.tasks.list(), models.payments.list(), models.vendors.list(),
   ]);
   const empty = !clients.length && !events.length && !tasks.length && !payments.length && !vendors.length;
   if (!empty) return;
@@ -128,7 +128,7 @@ export default function App() {
         if (!knownEventTypeNames.has(name.toLowerCase())) await models.eventTypes.create({ name });
       }
       const [nextClients, rawEvents, nextTasks, nextPayments, nextVendors, nextEventTypes] = await Promise.all([
-        models.clients.list(), models.events.list(), models.tasks.list(), models.payments.list(), models.vendors.list(),
+        models.clients.list(), models.events.list(), models.tasks.list(), models.payments.list(), models.vendors.list(), models.eventTypes.list(),
       ]);
       const nextEvents = rawEvents.map((event) => ({
         ...event,
