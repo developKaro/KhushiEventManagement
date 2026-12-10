@@ -3,13 +3,13 @@ const date = (value) => value ? new Date(`${value}T12:00:00`).toLocaleDateString
 const labels = { quotation_number: "Quotation ID", event_id: "Event", client_id: "Client", title: "Title", description: "Description", amount: "Amount", valid_until: "Valid until", status: "Status", notes: "Notes" };
 const display = (value) => value == null || value === "" ? "—" : value;
 
-export default function ClientQuotationDetails({ client, event, quotation, audit, onBack, onEdit }) {
+export default function ClientQuotationDetails({ client, event, quotation, audit, onBack, onEdit, backLabel = "← Back to client" }) {
   return (
     <section className="client-details-page">
       <div className="client-details-heading">
-        <button className="secondary back-to-clients" onClick={onBack}>← Back to client</button>
+        <button className="secondary back-to-clients" onClick={onBack}>{backLabel}</button>
         <div className="client-details-title-row">
-          <div><div className="eyebrow">Quotation details</div><h1>{quotation.quotationNumber}</h1></div>
+          <div><div className="eyebrow">Quotation overview</div><h1>{quotation.quotationNumber}</h1></div>
           <button className="primary" onClick={onEdit}>Edit quotation</button>
         </div>
       </div>
@@ -24,6 +24,7 @@ export default function ClientQuotationDetails({ client, event, quotation, audit
             <div><span>Phone</span><strong>{client.phone || "—"}</strong></div>
             <div><span>Email</span><strong>{client.email || "—"}</strong></div>
             <div><span>Source</span><strong>{client.source || "—"}</strong></div>
+            <div><span>Status</span><strong>{client.status || "—"}</strong></div>
             <div><span>Notes</span><strong>{client.notes || "—"}</strong></div>
           </div>
         </article>

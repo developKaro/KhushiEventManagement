@@ -6,6 +6,7 @@ const navGroups = [
       ["Events", "▦"],
       ["Tasks & checklist", "☑"],
       ["Clients", "♙"],
+      ["Quotations", "▧"],
       ["Vendors", "◇"],
     ],
   },

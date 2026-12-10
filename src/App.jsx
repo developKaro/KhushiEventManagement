@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import BudgetSnapshot from "./components/BudgetSnapshot.jsx";
 import CreateEventModal from "./components/CreateEventModal.jsx";
 import ClientsPage from "./components/ClientsPage.jsx";
+import QuotationsPage from "./components/QuotationsPage.jsx";
 import AuthPage from "./components/AuthPage.jsx";
 import PasswordRecoveryPage from "./components/PasswordRecoveryPage.jsx";
 import PriorityTasks from "./components/PriorityTasks.jsx";
@@ -304,6 +305,8 @@ export default function App() {
           {loading && <div className="workspace-loading" role="status">Loading your workspace.</div>}
           {activePage === "Clients" ? (
             <ClientsPage clients={clients} events={events} payments={payments} eventTypes={eventTypes} quotations={quotations} onSaveQuotation={saveQuotation} onLoadQuotationAudit={loadQuotationAudit} onSave={saveClient} onNotify={notify} onAddEvent={(data) => saveEvent(data)} onUpdateEvent={updateEvent} onDeleteEvent={deleteEvent} onAddPayment={addPayment} onUpdatePayment={updatePayment} onDeletePayment={deletePayment} />
+          ) : activePage === "Quotations" ? (
+            <QuotationsPage clients={clients} events={events} quotations={quotations} onSaveQuotation={saveQuotation} onLoadQuotationAudit={loadQuotationAudit} />
           ) : <>
             <section className="welcome"><div><div className="eyebrow">{dateLabel}</div><h1>Your events, beautifully in hand.</h1><p>Here's what's happening across your Khushi Events projects.</p></div>
               <button className="primary" onClick={() => setModalOpen(true)}><span className="plus">+</span>Create new event</button></section>
