@@ -50,7 +50,7 @@ export function createEventModel(supabase) {
 
     async update(id, changes) {
       const current = await this.getById(requireId(id));
-      const payload = toRow({ ...current, ...changes });
+      const payload = toRow({ ...current, ...changes, budget: current.budget });
       if (!payload.event_date) throw new Error("Event date is required.");
       const row = await run(table().update(payload).eq("id", id).select("*").single());
       return fromRow(row);
