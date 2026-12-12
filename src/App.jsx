@@ -252,12 +252,29 @@ export default function App() {
 
   const saveQuotation = async (quotationData) => {
     try {
+      const previous = quotationData.id
+        ? quotations.find((item) => String(item.id) === String(quotationData.id))
+        : null;
       const saved = quotationData.id
         ? await models.quotations.update(quotationData.id, quotationData)
         : await models.quotations.create(quotationData);
       setQuotations((current) => quotationData.id
         ? current.map((item) => item.id === saved.id ? saved : item)
         : [saved, ...current]);
+
+      const affectedEventIds = [...new Set([previous?.eventId, saved.eventId].filter(Boolean))];
+      try {
+        const refreshedEvents = await Promise.all(affectedEventIds.map((id) => models.events.getById(id)));
+        setEvents((current) => current.map((event) => {
+          const refreshed = refreshedEvents.find((item) => String(item.id) === String(event.id));
+          return refreshed
+            ? { ...refreshed, client: clients.find((client) => String(client.id) === String(refreshed.clientId))?.name || event.client }
+            : event;
+        }));
+      } catch {
+        // The quotation save succeeded; the event total will refresh on the next data load.
+      }
+
       notify(quotationData.id ? "Quotation updated" : "Quotation created");
       return saved;
     } catch (error) { notify(error.message || "Could not save quotation"); }
