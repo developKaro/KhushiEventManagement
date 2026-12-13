@@ -357,7 +357,7 @@ export default function App() {
           ) : activePage === "Quotations" ? (
             <QuotationsPage clients={clients} events={events} quotations={quotations} onSaveQuotation={saveQuotation} onLoadQuotationAudit={loadQuotationAudit} />
           ) : <>
-            <section className="welcome"><div><div className="eyebrow">{dateLabel}</div><h1>Your events, beautifully in hand.</h1><p>Here's what's happening across your Khushi Events projects.</p></div>
+            <section className="welcome"><div><div className="eyebrow">{dateLabel}</div><h1>Event dashboard</h1><p>Your payments, event progress, and annual receipts at a glance.</p></div>
               <button className="primary" onClick={() => setModalOpen(true)}><span className="plus">+</span>Create new event</button></section>
             <StatsGrid
               pendingPayments={pendingPayments}
@@ -367,7 +367,7 @@ export default function App() {
               currentYear={currentYear}
             />
             <div className="dashboard-grid"><div className="main-column">
-              <UpcomingEvents events={events} query={query} status={status} onQueryChange={setQuery} onStatusChange={setStatus} onViewAll={() => notify(`${events.length} events in your workspace`)} />
+              <UpcomingEvents events={events} query={query} status={status} onQueryChange={setQuery} onStatusChange={setStatus} onViewAll={() => document.getElementById("all-events")?.scrollIntoView({ behavior: "smooth" })} />
               <VendorList vendors={vendors} onNavigate={navigate} />
             </div><div className="side-column">
               <PriorityTasks tasks={tasks} onToggleTask={toggleTask} onSeeAll={() => navigate("Tasks & checklist")} />
