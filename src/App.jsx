@@ -6,6 +6,7 @@ import QuotationsPage from "./components/QuotationsPage.jsx";
 import AuthPage from "./components/AuthPage.jsx";
 import EventOverviewPage from "./components/EventOverviewPage.jsx";
 import FinanceRecordsPage from "./components/FinanceRecordsPage.jsx";
+import InvestorsPage from "./components/InvestorsPage.jsx";
 import EventsPage from "./components/EventsPage.jsx";
 import PasswordRecoveryPage from "./components/PasswordRecoveryPage.jsx";
 import PriorityTasks from "./components/PriorityTasks.jsx";
@@ -424,6 +425,13 @@ export default function App() {
               <section className="welcome clients-welcome"><div><div className="eyebrow">Partner workspace</div><h1>Vendors</h1><p>Review the event service providers in your workspace.</p></div></section>
               <VendorList vendors={vendors} showAll />
             </section>
+          ) : activePage === "Investors" ? (
+            <InvestorsPage
+              events={events}
+              investorTransactions={investorTransactions}
+              onSaveInvestorTransaction={saveInvestorTransaction}
+              onDeleteInvestorTransaction={deleteInvestorTransaction}
+            />
           ) : activePage === "Budget & payments" ? (
             <FinanceRecordsPage
               events={events}
