@@ -5,6 +5,8 @@ const fromRow = (row) => row && ({
   investorId: row.investor_id,
   eventId: row.event_id,
   allocationPercentage: Number(row.allocation_percentage),
+  returnPercentage: Number(row.return_percentage),
+  expectedReturnAmount: Number(row.expected_return_amount),
   eventBudgetSnapshot: Number(row.event_budget_snapshot),
   allocatedAmount: Number(row.allocated_amount),
   createdAt: row.created_at,
@@ -14,17 +16,21 @@ const fromRow = (row) => row && ({
 const toRow = (record) => {
   const investorId = requireId(record.investorId || record.investor_id, "investorId");
   const eventId = requireId(record.eventId || record.event_id, "eventId");
-  const allocationPercentage = Number(record.allocationPercentage ?? record.allocation_percentage);
-  if (!Number.isFinite(allocationPercentage) || allocationPercentage <= 0 || allocationPercentage > 100) {
-    throw new Error("Enter an agreed percentage greater than 0 and no more than 100.");
+  const returnPercentage = Number(record.returnPercentage ?? record.return_percentage);
+  const allocatedAmount = Number(record.allocatedAmount ?? record.allocated_amount);
+  if (!Number.isFinite(allocatedAmount) || allocatedAmount <= 0) {
+    throw new Error("Enter an investor amount greater than zero.");
+  }
+  if (!Number.isFinite(returnPercentage) || returnPercentage < 0 || returnPercentage > 100) {
+    throw new Error("Enter a return percentage from 0 to 100.");
   }
   return {
     investor_id: investorId,
     event_id: eventId,
-    allocation_percentage: allocationPercentage,
-    allocated_amount: Number(record.allocatedAmount ?? record.allocated_amount) || 0,
+    return_percentage: returnPercentage,
+    allocated_amount: allocatedAmount,
     notes: cleanText(record.notes) || null,
-  };
+  }
 };
 
 export function createInvestorEventAllocationModel(supabase) {
