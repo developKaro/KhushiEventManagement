@@ -103,11 +103,13 @@ export default function InvestorsPage({ investors, events, investorTransactions,
       investorId: allocation.investorId,
       eventId: allocation.eventId,
       allocationPercentage: String(allocation.allocationPercentage),
+      allocationAmount: String(allocation.allocatedAmount),
       notes: allocation.notes || "",
     } : {
       investorId: selectedSummary?.investor.id || "",
       eventId: "",
       allocationPercentage: "",
+      allocationAmount: "",
       notes: "",
     });
     setAllocationError("");
@@ -137,7 +139,30 @@ export default function InvestorsPage({ investors, events, investorTransactions,
 
   const updateProfile = (field) => (event) => setProfileForm((current) => ({ ...current, [field]: event.target.value }));
   const updateTransaction = (field) => (event) => setTransactionForm((current) => ({ ...current, [field]: event.target.value }));
-  const updateAllocation = (field) => (event) => setAllocationForm((current) => ({ ...current, [field]: event.target.value }));
+  const updateAllocation = (field) => (event) => {
+    const value = event.target.value;
+    setAllocationForm((current) => {
+      const next = { ...current, [field]: value };
+      const eventId = field === "eventId" ? value : current.eventId;
+      const budget = Number(eventById.get(String(eventId))?.budget) || 0;
+      if (field === "allocationAmount") {
+        next.allocationPercentage = value && budget > 0
+          ? (Number(value) / budget * 100).toFixed(8)
+          : "";
+      } else if (field === "allocationPercentage") {
+        next.allocationAmount = value && budget > 0
+          ? (budget * Number(value) / 100).toFixed(2)
+          : "";
+      } else if (field === "eventId" && budget > 0) {
+        if (current.allocationPercentage) {
+          next.allocationAmount = (budget * Number(current.allocationPercentage) / 100).toFixed(2);
+        } else if (current.allocationAmount) {
+          next.allocationPercentage = (Number(current.allocationAmount) / budget * 100).toFixed(8);
+        }
+      }
+      return next;
+    });
+  };
 
   const submitProfile = async (event) => {
     event.preventDefault();
@@ -196,11 +221,6 @@ export default function InvestorsPage({ investors, events, investorTransactions,
   const submitAllocation = async (event) => {
     event.preventDefault();
     setAllocationError("");
-    const percentage = Number(allocationForm.allocationPercentage);
-    if (!Number.isFinite(percentage) || percentage <= 0 || percentage > 100) {
-      setAllocationError("Enter an agreed percentage greater than 0 and no more than 100.");
-      return;
-    }
     const selectedEvent = eventById.get(String(allocationForm.eventId));
     if (!selectedEvent) {
       setAllocationError("Select an event.");
@@ -211,10 +231,27 @@ export default function InvestorsPage({ investors, events, investorTransactions,
       setAllocationError("Set the event total before allocating investor funds.");
       return;
     }
-    const amount = Math.round(eventBudget * percentage) / 100;
+    const enteredAmount = Number(allocationForm.allocationAmount);
+    const enteredPercentage = Number(allocationForm.allocationPercentage);
+    const amount = Number.isFinite(enteredAmount) && enteredAmount > 0
+      ? Math.round(enteredAmount * 100) / 100
+      : Math.round(eventBudget * enteredPercentage) / 100;
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setAllocationError("Enter an investor amount or an agreed percentage greater than zero.");
+      return;
+    }
+    if (amount > eventBudget) {
+      setAllocationError("Investor amount cannot exceed the event total.");
+      return;
+    }
+    const percentage = Number((amount / eventBudget * 100).toFixed(8));
+    if (percentage <= 0 || percentage > 100) {
+      setAllocationError("Enter an amount that represents more than 0% and no more than 100% of the event total.");
+      return;
+    }
     const availableForAllocation = (selectedSummary?.available || 0) + (Number(editingAllocation?.allocatedAmount) || 0);
     if (amount > availableForAllocation) {
-      setAllocationError(`The agreed amount ${formatMoney(amount)} exceeds the available investor balance of ${formatMoney(availableForAllocation)}.`);
+      setAllocationError(`The investor amount ${formatMoney(amount)} exceeds the available balance of ${formatMoney(availableForAllocation)}.`);
       return;
     }
     const saved = await onSaveInvestorEventAllocation({
@@ -222,6 +259,7 @@ export default function InvestorsPage({ investors, events, investorTransactions,
       id: editingAllocation?.id,
       investorId: selectedSummary?.investor.id,
       allocationPercentage: percentage,
+      allocatedAmount: amount,
     });
     if (saved) closeModal();
   };
@@ -396,8 +434,8 @@ export default function InvestorsPage({ investors, events, investorTransactions,
             <div className="modal-head"><div><h2 id="investor-allocation-form-title">{editingAllocation ? "Edit event allocation" : "Allocate investor to event"}</h2><p className="modal-subtitle">The amount is calculated from the event total using the agreed percentage.</p></div><button className="close" type="button" onClick={closeModal} aria-label="Close">×</button></div>
             <div className="form-grid">
               <div className="field full"><label htmlFor="investor-allocation-event">Event *</label><select className="control" id="investor-allocation-event" value={allocationForm.eventId || ""} onChange={updateAllocation("eventId")} required><option value="">Select event</option>{events.filter((item) => editingAllocation && String(item.id) === String(editingAllocation.eventId) || !selectedSummary.allocations.some((allocation) => String(allocation.eventId) === String(item.id))).map((event) => <option key={event.id} value={event.id}>{event.name} · total {formatMoney(event.budget)}</option>)}</select></div>
-              <div className="field"><label htmlFor="investor-allocation-percent">Agreed event percentage (%) *</label><input className="control" id="investor-allocation-percent" type="number" min="0.01" max="100" step="0.01" value={allocationForm.allocationPercentage || ""} onChange={updateAllocation("allocationPercentage")} required /></div>
-              <div className="field"><label>Calculated amount</label><div className="control investor-allocation-preview">{formatMoney((Number(eventById.get(String(allocationForm.eventId))?.budget) || 0) * (Number(allocationForm.allocationPercentage) || 0) / 100)}</div></div>
+              <div className="field"><label htmlFor="investor-allocation-amount">Investor amount (₹) *</label><input className="control" id="investor-allocation-amount" type="number" min="0.01" max={Number(eventById.get(String(allocationForm.eventId))?.budget) || undefined} step="0.01" value={allocationForm.allocationAmount || ""} onChange={updateAllocation("allocationAmount")} required /></div>
+              <div className="field"><label htmlFor="investor-allocation-percent">Agreed event percentage (%)</label><input className="control" id="investor-allocation-percent" type="number" min="0.00000001" max="100" step="0.00000001" value={allocationForm.allocationPercentage || ""} onChange={updateAllocation("allocationPercentage")} /></div>
               <div className="field"><label>Available before this allocation</label><div className="control investor-allocation-preview">{formatMoney((selectedSummary?.available || 0) + (Number(editingAllocation?.allocatedAmount) || 0))}</div></div>
               <div className="field full"><label htmlFor="investor-allocation-notes">Agreement notes</label><textarea className="control quotation-textarea" id="investor-allocation-notes" value={allocationForm.notes || ""} onChange={updateAllocation("notes")} /></div>
             </div>
