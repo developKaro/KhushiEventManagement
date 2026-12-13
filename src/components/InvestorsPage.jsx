@@ -20,7 +20,7 @@ const emptyTransaction = (investorId, investorName) => ({
   transactionDate: today(), eventId: "", notes: "",
 });
 
-export default function InvestorsPage({ investors, events, investorTransactions, onSaveInvestor, onLoadAudit, onSaveInvestorTransaction }) {
+export default function InvestorsPage({ investors, events, investorTransactions, investorEventAllocations, onSaveInvestor, onLoadAudit, onSaveInvestorTransaction, onSaveInvestorEventAllocation }) {
   const [query, setQuery] = useState("");
   const [selectedInvestorId, setSelectedInvestorId] = useState(null);
   const [activeTab, setActiveTab] = useState("Overview");
@@ -28,8 +28,11 @@ export default function InvestorsPage({ investors, events, investorTransactions,
   const [editingInvestor, setEditingInvestor] = useState(null);
   const [profileForm, setProfileForm] = useState(emptyProfile());
   const [transactionForm, setTransactionForm] = useState({});
+  const [editingAllocation, setEditingAllocation] = useState(null);
+  const [allocationForm, setAllocationForm] = useState({});
   const [profileError, setProfileError] = useState("");
   const [transactionError, setTransactionError] = useState("");
+  const [allocationError, setAllocationError] = useState("");
   const [auditRows, setAuditRows] = useState([]);
 
   const transactionsByInvestor = useMemo(() => {
@@ -52,14 +55,17 @@ export default function InvestorsPage({ investors, events, investorTransactions,
     const returned = transactions
       .filter((item) => item.transactionType === "Return")
       .reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-    return { investor, transactions, invested, returned, available: Math.max(invested - returned, 0), allocated: 0 };
-  }), [investors, transactionsByInvestor]);
+    const allocations = investorEventAllocations.filter((item) => String(item.investorId) === String(investor.id));
+    const allocated = allocations.reduce((sum, item) => sum + (Number(item.allocatedAmount) || 0), 0);
+    return { investor, transactions, invested, returned, available: Math.max(invested - returned - allocated, 0), allocated, allocations };
+  }), [investors, transactionsByInvestor, investorEventAllocations]);
 
   const selectedSummary = summaries.find((item) => String(item.investor.id) === String(selectedInvestorId)) || null;
   const filtered = summaries.filter(({ investor }) => (
     `${investor.name} ${investor.investorCode} ${investor.email || ""} ${investor.phone || ""}`
       .toLowerCase().includes(query.toLowerCase())
   ));
+  const eventById = useMemo(() => new Map(events.map((event) => [String(event.id), event])), [events]);
   const eventNames = useMemo(() => new Map(events.map((event) => [String(event.id), event.name])), [events]);
 
   const totals = summaries.reduce((result, item) => ({
@@ -91,6 +97,23 @@ export default function InvestorsPage({ investors, events, investorTransactions,
     setModalType("profile");
   };
 
+  const openAllocation = (allocation = null) => {
+    setEditingAllocation(allocation);
+    setAllocationForm(allocation ? {
+      investorId: allocation.investorId,
+      eventId: allocation.eventId,
+      allocationPercentage: String(allocation.allocationPercentage),
+      notes: allocation.notes || "",
+    } : {
+      investorId: selectedSummary?.investor.id || "",
+      eventId: "",
+      allocationPercentage: "",
+      notes: "",
+    });
+    setAllocationError("");
+    setModalType("allocation");
+  };
+
   const openTransaction = () => {
     setTransactionForm(emptyTransaction(selectedSummary?.investor.id || "", selectedSummary?.investor.name || ""));
     setTransactionError("");
@@ -102,6 +125,8 @@ export default function InvestorsPage({ investors, events, investorTransactions,
     setEditingInvestor(null);
     setProfileError("");
     setTransactionError("");
+    setAllocationError("");
+    setEditingAllocation(null);
   };
 
   const selectInvestor = async (investor) => {
@@ -112,6 +137,7 @@ export default function InvestorsPage({ investors, events, investorTransactions,
 
   const updateProfile = (field) => (event) => setProfileForm((current) => ({ ...current, [field]: event.target.value }));
   const updateTransaction = (field) => (event) => setTransactionForm((current) => ({ ...current, [field]: event.target.value }));
+  const updateAllocation = (field) => (event) => setAllocationForm((current) => ({ ...current, [field]: event.target.value }));
 
   const submitProfile = async (event) => {
     event.preventDefault();
@@ -167,6 +193,39 @@ export default function InvestorsPage({ investors, events, investorTransactions,
     if (saved) closeModal();
   };
 
+  const submitAllocation = async (event) => {
+    event.preventDefault();
+    setAllocationError("");
+    const percentage = Number(allocationForm.allocationPercentage);
+    if (!Number.isFinite(percentage) || percentage <= 0 || percentage > 100) {
+      setAllocationError("Enter an agreed percentage greater than 0 and no more than 100.");
+      return;
+    }
+    const selectedEvent = eventById.get(String(allocationForm.eventId));
+    if (!selectedEvent) {
+      setAllocationError("Select an event.");
+      return;
+    }
+    const eventBudget = Number(selectedEvent.budget) || 0;
+    if (eventBudget <= 0) {
+      setAllocationError("Set the event total before allocating investor funds.");
+      return;
+    }
+    const amount = Math.round(eventBudget * percentage) / 100;
+    const availableForAllocation = (selectedSummary?.available || 0) + (Number(editingAllocation?.allocatedAmount) || 0);
+    if (amount > availableForAllocation) {
+      setAllocationError(`The agreed amount ${formatMoney(amount)} exceeds the available investor balance of ${formatMoney(availableForAllocation)}.`);
+      return;
+    }
+    const saved = await onSaveInvestorEventAllocation({
+      ...allocationForm,
+      id: editingAllocation?.id,
+      investorId: selectedSummary?.investor.id,
+      allocationPercentage: percentage,
+    });
+    if (saved) closeModal();
+  };
+
   const renderTransactions = (records) => {
     const sorted = [...records].sort((a, b) => String(b.transactionDate || "").localeCompare(String(a.transactionDate || "")));
     return sorted.length ? (
@@ -197,7 +256,7 @@ export default function InvestorsPage({ investors, events, investorTransactions,
               <div><div className="eyebrow">Investor profile · {selectedSummary.investor.investorCode}</div><h1>{selectedSummary.investor.name}</h1></div>
               <div className="investor-page-actions">
                 <button className="secondary" type="button" onClick={openEditProfile}>Edit profile</button>
-                <button className="primary" type="button" onClick={openTransaction}><span className="plus">+</span>Record transaction</button>
+                <button className="secondary" type="button" disabled={selectedSummary.investor.status !== "Active"} onClick={() => openAllocation()}><span className="plus">+</span>Allocate to event</button><button className="primary" type="button" onClick={openTransaction}><span className="plus">+</span>Record transaction</button>
               </div>
             </div>
           </div>
@@ -232,6 +291,28 @@ export default function InvestorsPage({ investors, events, investorTransactions,
                     <div className="client-info-item"><span>Agreement details</span><strong>{selectedSummary.investor.agreementDetails || "Not provided"}</strong></div>
                   </div>
                 </div>
+                <div className="client-tab-heading investor-allocation-heading">
+                  <div><h2>Event allocations</h2><p>Agreed percentage of each event total, with the calculated amount reserved from available balance.</p></div>
+                  <button className="primary" type="button" disabled={selectedSummary.investor.status !== "Active"} onClick={() => openAllocation()}><span className="plus">+</span>Allocate to event</button>
+                </div>
+                {selectedSummary.allocations.length ? (
+                  <div className="payment-table-wrap">
+                    <table className="payment-table">
+                      <thead><tr><th>Event</th><th>Event date</th><th>Agreed share</th><th>Event total</th><th>Allocated amount</th><th>Action</th></tr></thead>
+                      <tbody>{selectedSummary.allocations.map((allocation) => {
+                        const event = eventById.get(String(allocation.eventId));
+                        return <tr key={allocation.id}>
+                          <td>{event?.name || "Event"}</td>
+                          <td>{moneyDate(event?.date)}</td>
+                          <td>{Number(allocation.allocationPercentage).toLocaleString("en-IN", { maximumFractionDigits: 4 })}%</td>
+                          <td>{formatMoney(allocation.eventBudgetSnapshot)}</td>
+                          <td className="payment-amount">{formatMoney(allocation.allocatedAmount)}</td>
+                          <td><button className="client-action" type="button" onClick={() => openAllocation(allocation)}>Edit share</button></td>
+                        </tr>;
+                      })}</tbody>
+                    </table>
+                  </div>
+                ) : <div className="empty detail-empty">No event allocations yet. Allocate this investor to an event to record the agreed share.</div>}
               </div>
             ) : activeTab === "Transactions" ? (
               <div className="client-tab-content">
@@ -305,6 +386,23 @@ export default function InvestorsPage({ investors, events, investorTransactions,
             </div>
             {profileError && <div className="auth-alert" role="alert">{profileError}</div>}
             <div className="modal-actions"><button className="secondary" type="button" onClick={closeModal}>Cancel</button><button className="primary" type="submit">Save profile</button></div>
+          </form>
+        </div>
+      )}
+
+      {modalType === "allocation" && (
+        <div className="overlay" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && closeModal()}>
+          <form className="modal wide-modal" onSubmit={submitAllocation} aria-labelledby="investor-allocation-form-title">
+            <div className="modal-head"><div><h2 id="investor-allocation-form-title">{editingAllocation ? "Edit event allocation" : "Allocate investor to event"}</h2><p className="modal-subtitle">The amount is calculated from the event total using the agreed percentage.</p></div><button className="close" type="button" onClick={closeModal} aria-label="Close">×</button></div>
+            <div className="form-grid">
+              <div className="field full"><label htmlFor="investor-allocation-event">Event *</label><select className="control" id="investor-allocation-event" value={allocationForm.eventId || ""} onChange={updateAllocation("eventId")} required><option value="">Select event</option>{events.filter((item) => editingAllocation && String(item.id) === String(editingAllocation.eventId) || !selectedSummary.allocations.some((allocation) => String(allocation.eventId) === String(item.id))).map((event) => <option key={event.id} value={event.id}>{event.name} · total {formatMoney(event.budget)}</option>)}</select></div>
+              <div className="field"><label htmlFor="investor-allocation-percent">Agreed event percentage *</label><div className="input-suffix"><input className="control" id="investor-allocation-percent" type="number" min="0.01" max="100" step="0.01" value={allocationForm.allocationPercentage || ""} onChange={updateAllocation("allocationPercentage")} required /><span>%</span></div></div>
+              <div className="field"><label>Calculated amount</label><div className="control investor-allocation-preview">{formatMoney((Number(eventById.get(String(allocationForm.eventId))?.budget) || 0) * (Number(allocationForm.allocationPercentage) || 0) / 100)}</div></div>
+              <div className="field"><label>Available before this allocation</label><div className="control investor-allocation-preview">{formatMoney((selectedSummary?.available || 0) + (Number(editingAllocation?.allocatedAmount) || 0))}</div></div>
+              <div className="field full"><label htmlFor="investor-allocation-notes">Agreement notes</label><textarea className="control quotation-textarea" id="investor-allocation-notes" value={allocationForm.notes || ""} onChange={updateAllocation("notes")} /></div>
+            </div>
+            {allocationError && <div className="auth-alert" role="alert">{allocationError}</div>}
+            <div className="modal-actions"><button className="secondary" type="button" onClick={closeModal}>Cancel</button><button className="primary" type="submit">Save allocation</button></div>
           </form>
         </div>
       )}
