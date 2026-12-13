@@ -412,3 +412,18 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 }
 
 .event-status-badge.completed { color: var(--green); background: var(--green-soft); }
+
+.dashboard-metric-section + .dashboard-metric-section { margin-top: 20px; }
+.dashboard-metric-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0 2px 10px; }
+.dashboard-metric-heading h2 { margin: 0; font: 500 20px Georgia, serif; color: var(--ink); }
+.dashboard-metric-heading span { color: var(--muted); font-size: 11px; }
+.dashboard-metric-section .stats { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.dashboard-metric-section .stat-value { overflow-wrap: anywhere; }
+.finance-records-page .finance-summary-row { margin-bottom: 16px; }
+@media (max-width: 820px) {
+  .dashboard-metric-section .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 560px) {
+  .dashboard-metric-heading { display: grid; gap: 4px; }
+  .dashboard-metric-section .stats { grid-template-columns: 1fr; }
+}
