@@ -59,6 +59,14 @@ export function createInvestorModel(supabase) {
       const investorId = requireId(id);
       const current = await this.getById(investorId);
       const payload = toRow({ ...current, ...changes });
+      if (payload.status === "Closed" && current.status !== "Closed") {
+        const rows = await run(supabase.from("investor_transactions").select("transaction_type, amount").eq("investor_id", investorId));
+        const invested = rows.filter((row) => row.transaction_type === "Investment" || row.transaction_type === "Top-up")
+          .reduce((sum, row) => sum + Number(row.amount || 0), 0);
+        const returned = rows.filter((row) => row.transaction_type === "Return")
+          .reduce((sum, row) => sum + Number(row.amount || 0), 0);
+        if (invested > returned) throw new Error("An investor with an outstanding principal balance cannot be closed.");
+      }
       return fromRow(await run(table().update(payload).eq("id", investorId).select("*").single()));
     },
   };
