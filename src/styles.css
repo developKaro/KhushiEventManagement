@@ -410,3 +410,5 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   .event-overview-metrics { grid-template-columns: 1fr; }
   .event-overview-details { grid-template-columns: 1fr; }
 }
+
+.event-status-badge.completed { color: var(--green); background: var(--green-soft); }
