@@ -6,6 +6,7 @@ import ClientsPage from "./components/ClientsPage.jsx";
 import QuotationsPage from "./components/QuotationsPage.jsx";
 import AuthPage from "./components/AuthPage.jsx";
 import EventOverviewPage from "./components/EventOverviewPage.jsx";
+import EventsPage from "./components/EventsPage.jsx";
 import PasswordRecoveryPage from "./components/PasswordRecoveryPage.jsx";
 import PriorityTasks from "./components/PriorityTasks.jsx";
 import Sidebar from "./components/Sidebar.jsx";
@@ -351,6 +352,15 @@ export default function App() {
               payments={payments.filter((payment) => String(payment.eventId) === String(eventForOverview.id))}
               quotations={quotations.filter((quotation) => String(quotation.eventId) === String(eventForOverview.id))}
               onBack={() => setSelectedEventId(null)}
+            />
+          ) : activePage === "Events" ? (
+            <EventsPage
+              events={events}
+              clients={clients}
+              payments={payments}
+              currentYear={currentYear}
+              onOpenEvent={setSelectedEventId}
+              onCreateEvent={() => setModalOpen(true)}
             />
           ) : activePage === "Clients" ? (
             <ClientsPage clients={clients} events={events} payments={payments} eventTypes={eventTypes} quotations={quotations} onSaveQuotation={saveQuotation} onLoadQuotationAudit={loadQuotationAudit} onSave={saveClient} onNotify={notify} onAddEvent={(data) => saveEvent(data)} onUpdateEvent={updateEvent} onDeleteEvent={deleteEvent} onAddPayment={addPayment} onUpdatePayment={updatePayment} onDeletePayment={deletePayment} />
