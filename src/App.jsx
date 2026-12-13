@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import AllEventsPanel from "./components/AllEventsPanel.jsx";
 import BudgetSnapshot from "./components/BudgetSnapshot.jsx";
 import CreateEventModal from "./components/CreateEventModal.jsx";
 import ClientsPage from "./components/ClientsPage.jsx";
@@ -420,6 +419,11 @@ export default function App() {
               onOpenEvent={setSelectedEventId}
               onCreateEvent={() => setModalOpen(true)}
             />
+          ) : activePage === "Vendors" ? (
+            <section className="client-details-page vendor-directory-page">
+              <section className="welcome clients-welcome"><div><div className="eyebrow">Partner workspace</div><h1>Vendors</h1><p>Review the event service providers in your workspace.</p></div></section>
+              <VendorList vendors={vendors} showAll />
+            </section>
           ) : activePage === "Budget & payments" ? (
             <FinanceRecordsPage
               events={events}
@@ -453,19 +457,12 @@ export default function App() {
               currentYear={currentYear}
             />
             <div className="dashboard-grid"><div className="main-column">
-              <UpcomingEvents events={events} query={query} status={status} onQueryChange={setQuery} onStatusChange={setStatus} onViewAll={() => document.getElementById("all-events")?.scrollIntoView({ behavior: "smooth" })} />
+              <UpcomingEvents events={events} query={query} status={status} onQueryChange={setQuery} onStatusChange={setStatus} onViewAll={() => navigate("Events")} />
               <VendorList vendors={vendors} onNavigate={navigate} />
             </div><div className="side-column">
               <PriorityTasks tasks={tasks} onToggleTask={toggleTask} onSeeAll={() => navigate("Tasks & checklist")} />
               <BudgetSnapshot onNavigate={navigate} onAction={(action) => notify(`${action} - workspace is ready`)} />
             </div></div>
-            <AllEventsPanel
-              events={events}
-              onOpenEvent={(eventId) => {
-                setSelectedEventId(eventId);
-                setActivePage("Overview");
-              }}
-            />
             <footer className="footer-note">Made for the moments that matter � Khushi Event Creations</footer>
           </>}
         </div>
