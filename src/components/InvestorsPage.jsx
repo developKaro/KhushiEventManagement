@@ -197,7 +197,7 @@ export default function InvestorsPage({ investors, events, investorTransactions,
               <div><div className="eyebrow">Investor profile · {selectedSummary.investor.investorCode}</div><h1>{selectedSummary.investor.name}</h1></div>
               <div className="investor-page-actions">
                 <button className="secondary" type="button" onClick={openEditProfile}>Edit profile</button>
-                <button className="primary" type="button" onClick={openTransaction} disabled={selectedSummary.investor.status !== "Active"}><span className="plus">+</span>Record transaction</button>
+                <button className="primary" type="button" onClick={openTransaction}><span className="plus">+</span>Record transaction</button>
               </div>
             </div>
           </div>
