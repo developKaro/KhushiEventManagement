@@ -58,7 +58,10 @@ export function createInvestorTransactionModel(supabase) {
 
     async create(record) {
       const investorId = requireId(record.investorId || record.investor_id, "investorId");
-      const investor = await run(supabase.from("investors").select("id, name").eq("id", investorId).single());
+      const investor = await run(supabase.from("investors").select("id, name, status").eq("id", investorId).single());
+      if (CONTRIBUTION_TYPES.includes(record.transactionType || record.transaction_type) && investor.status !== "Active") {
+        throw new Error("Only Active investors can add an investment or top-up.");
+      }
       const payload = toRow(record, investor);
 
       if (payload.transaction_type === "Return") {
