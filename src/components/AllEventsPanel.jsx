@@ -8,7 +8,7 @@ export default function AllEventsPanel({ events, onOpenEvent }) {
   const sortedEvents = [...events].sort((a, b) => String(a.date || "").localeCompare(String(b.date || "")));
 
   return (
-    <section className="panel all-events-panel" aria-labelledby="all-events-title">
+    <section id="all-events" className="panel all-events-panel" aria-labelledby="all-events-title">
       <div className="panel-head">
         <div><div className="panel-title" id="all-events-title">All events</div><div className="panel-sub">Select an event to open its overview</div></div>
         <span className="panel-sub">{events.length} total</span>
