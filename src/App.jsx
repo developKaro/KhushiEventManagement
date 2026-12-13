@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import AllEventsPanel from "./components/AllEventsPanel.jsx";
 import BudgetSnapshot from "./components/BudgetSnapshot.jsx";
 import CreateEventModal from "./components/CreateEventModal.jsx";
 import ClientsPage from "./components/ClientsPage.jsx";
 import QuotationsPage from "./components/QuotationsPage.jsx";
 import AuthPage from "./components/AuthPage.jsx";
+import EventOverviewPage from "./components/EventOverviewPage.jsx";
 import PasswordRecoveryPage from "./components/PasswordRecoveryPage.jsx";
 import PriorityTasks from "./components/PriorityTasks.jsx";
 import Sidebar from "./components/Sidebar.jsx";
@@ -105,6 +107,7 @@ export default function App() {
   const [eventTypes, setEventTypes] = useState([]);
   const [quotations, setQuotations] = useState([]);
   const [activePage, setActivePage] = useState("Overview");
+  const [selectedEventId, setSelectedEventId] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -175,6 +178,7 @@ export default function App() {
   }, [loadWorkspace]);
 
   const navigate = (page) => {
+    setSelectedEventId(null);
     setActivePage(page);
     setMenuOpen(false);
     if (page !== "Overview") notify(`${page} workspace selected`);
@@ -298,6 +302,26 @@ export default function App() {
     } catch (error) { notify(error.message || "Could not update task"); }
   };
 
+  const currentYear = new Date().getFullYear();
+  const eventPayments = useMemo(() => payments.reduce((totals, payment) => {
+    const eventId = String(payment.eventId);
+    totals.set(eventId, (totals.get(eventId) || 0) + (Number(payment.amount) || 0));
+    return totals;
+  }, new Map()), [payments]);
+  const currentYearEvents = events.filter((event) => String(event.date || "").slice(0, 4) === String(currentYear));
+  const completedEventsCount = currentYearEvents.filter((event) => event.status === "Completed").length;
+  const activeEventsCount = events.filter((event) => event.status !== "Completed").length;
+  const pendingPayments = events.reduce((total, event) => total
+    + Math.max((Number(event.budget) || 0) - (eventPayments.get(String(event.id)) || 0), 0), 0);
+  const currentYearEventIds = new Set(currentYearEvents.map((event) => String(event.id)));
+  const receivedThisYear = payments
+    .filter((payment) => currentYearEventIds.has(String(payment.eventId)))
+    .reduce((total, payment) => total + (Number(payment.amount) || 0), 0);
+  const eventForOverview = events.find((event) => String(event.id) === String(selectedEventId));
+  const clientForOverview = eventForOverview
+    ? clients.find((client) => String(client.id) === String(eventForOverview.clientId))
+    : null;
+
   const openTasks = tasks.filter((task) => !task.completed).length;
   const upcomingCount = useMemo(() => {
     const start = new Date(); start.setHours(0, 0, 0, 0);
@@ -320,14 +344,28 @@ export default function App() {
         <div className="content">
           {loadError && <div className="workspace-alert" role="alert">{loadError}</div>}
           {loading && <div className="workspace-loading" role="status">Loading your workspace.</div>}
-          {activePage === "Clients" ? (
+          {eventForOverview ? (
+            <EventOverviewPage
+              event={eventForOverview}
+              client={clientForOverview}
+              payments={payments.filter((payment) => String(payment.eventId) === String(eventForOverview.id))}
+              quotations={quotations.filter((quotation) => String(quotation.eventId) === String(eventForOverview.id))}
+              onBack={() => setSelectedEventId(null)}
+            />
+          ) : activePage === "Clients" ? (
             <ClientsPage clients={clients} events={events} payments={payments} eventTypes={eventTypes} quotations={quotations} onSaveQuotation={saveQuotation} onLoadQuotationAudit={loadQuotationAudit} onSave={saveClient} onNotify={notify} onAddEvent={(data) => saveEvent(data)} onUpdateEvent={updateEvent} onDeleteEvent={deleteEvent} onAddPayment={addPayment} onUpdatePayment={updatePayment} onDeletePayment={deletePayment} />
           ) : activePage === "Quotations" ? (
             <QuotationsPage clients={clients} events={events} quotations={quotations} onSaveQuotation={saveQuotation} onLoadQuotationAudit={loadQuotationAudit} />
           ) : <>
             <section className="welcome"><div><div className="eyebrow">{dateLabel}</div><h1>Your events, beautifully in hand.</h1><p>Here's what's happening across your Khushi Events projects.</p></div>
               <button className="primary" onClick={() => setModalOpen(true)}><span className="plus">+</span>Create new event</button></section>
-            <StatsGrid eventCount={events.length} openTaskCount={openTasks} upcomingCount={upcomingCount} />
+            <StatsGrid
+              pendingPayments={pendingPayments}
+              activeEventsCount={activeEventsCount}
+              completedEventsCount={completedEventsCount}
+              receivedThisYear={receivedThisYear}
+              currentYear={currentYear}
+            />
             <div className="dashboard-grid"><div className="main-column">
               <UpcomingEvents events={events} query={query} status={status} onQueryChange={setQuery} onStatusChange={setStatus} onViewAll={() => notify(`${events.length} events in your workspace`)} />
               <VendorList vendors={vendors} onNavigate={navigate} />
@@ -335,6 +373,13 @@ export default function App() {
               <PriorityTasks tasks={tasks} onToggleTask={toggleTask} onSeeAll={() => navigate("Tasks & checklist")} />
               <BudgetSnapshot onNavigate={navigate} onAction={(action) => notify(`${action} - workspace is ready`)} />
             </div></div>
+            <AllEventsPanel
+              events={events}
+              onOpenEvent={(eventId) => {
+                setSelectedEventId(eventId);
+                setActivePage("Overview");
+              }}
+            />
             <footer className="footer-note">Made for the moments that matter � Khushi Event Creations</footer>
           </>}
         </div>
