@@ -107,6 +107,7 @@ export default function App() {
   const [payments, setPayments] = useState([]);
   const [expenses, setExpenses] = useState([]);
   const [investorTransactions, setInvestorTransactions] = useState([]);
+  const [investors, setInvestors] = useState([]);
   const [vendors, setVendors] = useState([]);
   const [eventTypes, setEventTypes] = useState([]);
   const [quotations, setQuotations] = useState([]);
@@ -136,8 +137,8 @@ export default function App() {
       for (const name of defaultEventTypes) {
         if (!knownEventTypeNames.has(name.toLowerCase())) await models.eventTypes.create({ name });
       }
-      const [nextClients, rawEvents, nextTasks, nextPayments, nextVendors, nextEventTypes, nextQuotations, nextExpenses, nextInvestorTransactions] = await Promise.all([
-        models.clients.list(), models.events.list(), models.tasks.list(), models.payments.list(), models.vendors.list(), models.eventTypes.list(), models.quotations.list(), models.expenses.list(), models.investorTransactions.list(),
+      const [nextClients, rawEvents, nextTasks, nextPayments, nextVendors, nextEventTypes, nextQuotations, nextExpenses, nextInvestorTransactions, nextInvestors] = await Promise.all([
+        models.clients.list(), models.events.list(), models.tasks.list(), models.payments.list(), models.vendors.list(), models.eventTypes.list(), models.quotations.list(), models.expenses.list(), models.investorTransactions.list(), models.investors.list(),
       ]);
       const nextEvents = rawEvents.map((event) => ({
         ...event,
@@ -149,6 +150,7 @@ export default function App() {
       setPayments(nextPayments);
       setExpenses(nextExpenses);
       setInvestorTransactions(nextInvestorTransactions);
+      setInvestors(nextInvestors);
       setVendors(nextVendors);
       setEventTypes(nextEventTypes);
       setQuotations(nextQuotations);
@@ -177,7 +179,7 @@ export default function App() {
       setLoadError("");
       if (nextSession) loadWorkspace();
       else {
-        setClients([]); setEvents([]); setTasks([]); setPayments([]); setExpenses([]); setInvestorTransactions([]); setVendors([]); setEventTypes([]); setQuotations([]);
+        setClients([]); setEvents([]); setTasks([]); setPayments([]); setExpenses([]); setInvestorTransactions([]); setInvestors([]); setVendors([]); setEventTypes([]); setQuotations([]);
       }
     });
     return () => { active = false; subscription.unsubscribe(); };
@@ -281,25 +283,35 @@ export default function App() {
     } catch (error) { notify(error.message || "Could not delete expense"); }
   };
 
-  const saveInvestorTransaction = async (data) => {
+  const saveInvestor = async (data) => {
     try {
       const saved = data.id
-        ? await models.investorTransactions.update(data.id, data)
-        : await models.investorTransactions.create(data);
-      setInvestorTransactions((current) => data.id
+        ? await models.investors.update(data.id, data)
+        : await models.investors.create(data);
+      setInvestors((current) => data.id
         ? current.map((item) => item.id === saved.id ? saved : item)
         : [saved, ...current]);
-      notify(data.id ? "Investor transaction updated" : "Investor transaction recorded");
+      notify(data.id ? "Investor profile updated" : "Investor profile created");
       return saved;
-    } catch (error) { notify(error.message || "Could not save investor transaction"); }
+    } catch (error) { notify(error.message || "Could not save investor profile"); }
   };
 
-  const deleteInvestorTransaction = async (data) => {
+  const loadInvestorAudit = async (investorId) => {
     try {
-      await models.investorTransactions.remove(data.id);
-      setInvestorTransactions((current) => current.filter((item) => item.id !== data.id));
-      notify("Investor transaction deleted");
-    } catch (error) { notify(error.message || "Could not delete investor transaction"); }
+      return await models.investors.listAudit(investorId);
+    } catch (error) {
+      notify(error.message || "Could not load investor history");
+      return [];
+    }
+  };
+
+  const saveInvestorTransaction = async (data) => {
+    try {
+      const saved = await models.investorTransactions.create(data);
+      setInvestorTransactions((current) => [saved, ...current]);
+      notify("Investor transaction recorded");
+      return saved;
+    } catch (error) { notify(error.message || "Could not record investor transaction"); }
   };
 
   const saveQuotation = async (quotationData) => {
@@ -366,7 +378,7 @@ export default function App() {
   const totalExpenses = expenses.reduce((sum, expense) => sum + (Number(expense.amount) || 0), 0);
   const netCashProfit = receivedPayments - totalExpenses;
   const investorInvestment = investorTransactions
-    .filter((item) => item.transactionType === "Investment")
+    .filter((item) => item.transactionType === "Investment" || item.transactionType === "Top-up")
     .reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
   const investorReturned = investorTransactions
     .filter((item) => item.transactionType === "Return")
@@ -427,20 +439,23 @@ export default function App() {
             </section>
           ) : activePage === "Investors" ? (
             <InvestorsPage
+              investors={investors}
               events={events}
               investorTransactions={investorTransactions}
+              onSaveInvestor={saveInvestor}
+              onLoadAudit={loadInvestorAudit}
               onSaveInvestorTransaction={saveInvestorTransaction}
-              onDeleteInvestorTransaction={deleteInvestorTransaction}
             />
           ) : activePage === "Budget & payments" ? (
             <FinanceRecordsPage
               events={events}
+              investors={investors}
               expenses={expenses}
               investorTransactions={investorTransactions}
+              onNavigate={navigate}
               onSaveExpense={saveExpense}
               onDeleteExpense={deleteExpense}
               onSaveInvestorTransaction={saveInvestorTransaction}
-              onDeleteInvestorTransaction={deleteInvestorTransaction}
             />
           ) : activePage === "Clients" ? (
             <ClientsPage clients={clients} events={events} payments={payments} eventTypes={eventTypes} quotations={quotations} onSaveQuotation={saveQuotation} onLoadQuotationAudit={loadQuotationAudit} onSave={saveClient} onNotify={notify} onAddEvent={(data) => saveEvent(data)} onUpdateEvent={updateEvent} onDeleteEvent={deleteEvent} onAddPayment={addPayment} onUpdatePayment={updatePayment} onDeletePayment={deletePayment} />
