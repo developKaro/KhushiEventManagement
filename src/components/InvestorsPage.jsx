@@ -235,7 +235,7 @@ export default function InvestorsPage({ investors, events, investorTransactions,
               </div>
             ) : activeTab === "Transactions" ? (
               <div className="client-tab-content">
-                <div className="client-tab-heading"><div><h2>Investment history</h2><p>Financial transactions are retained as an append-only history.</p></div><button className="primary" type="button" onClick={openTransaction} disabled={selectedSummary.investor.status !== "Active"}><span className="plus">+</span>Record transaction</button></div>
+                <div className="client-tab-heading"><div><h2>Investment history</h2><p>Financial transactions are retained as an append-only history.</p></div><button className="primary" type="button" onClick={openTransaction}><span className="plus">+</span>Record transaction</button></div>
                 {renderTransactions(selectedSummary.transactions)}
               </div>
             ) : (
