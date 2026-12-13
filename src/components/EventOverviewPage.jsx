@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { formatMoney } from "../utils/formatters.js";
 
 const formatDate = (value) => value
@@ -5,74 +6,107 @@ const formatDate = (value) => value
   : "Date not set";
 
 export default function EventOverviewPage({ event, client, payments, quotations, onBack }) {
+  const [activeTab, setActiveTab] = useState("Overview");
   const totalCost = Number(event.budget) || 0;
   const totalPaid = payments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
   const pending = Math.max(totalCost - totalPaid, 0);
   const sortedPayments = [...payments].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
   const sortedQuotations = [...quotations].sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
 
+  const tabs = [
+    { name: "Overview", count: null },
+    { name: "Payments", count: payments.length },
+    { name: "Quotations", count: quotations.length },
+  ];
+
   return (
-    <section className="event-overview-page">
-      <div className="event-overview-heading">
-        <div>
-          <button className="text-btn" type="button" onClick={onBack}>← Back to dashboard</button>
-          <div className="event-overview-title">
-            <h1>{event.name}</h1>
-            <span className={`event-overview-status ${event.status === "Completed" ? "completed" : ""}`}>{event.status}</span>
-          </div>
-          <p className="event-overview-subtitle">{event.type || "Event"} · {client?.name || event.client || "Client"}</p>
+    <section className="client-details-page event-overview-page">
+      <div className="client-details-heading">
+        <button className="secondary back-to-clients" type="button" onClick={onBack}>← Back to events</button>
+        <div className="client-details-title-row">
+          <div><div className="eyebrow">Event overview</div><h1>{event.name}</h1></div>
+          <span className={`event-status-badge ${(event.status || "Planning").toLowerCase().replaceAll(" ", "-")}`}>{event.status || "Planning"}</span>
         </div>
       </div>
 
-      <div className="event-overview-metrics" aria-label="Event financial overview">
-        <div className="event-overview-metric"><span>Total event cost</span><strong>{formatMoney(totalCost)}</strong></div>
-        <div className="event-overview-metric"><span>Amount received</span><strong>{formatMoney(totalPaid)}</strong></div>
-        <div className="event-overview-metric"><span>Pending balance</span><strong>{formatMoney(pending)}</strong></div>
-      </div>
+      <section className="detail-summary-grid" aria-label="Event payment summary">
+        <div className="detail-summary-card"><span>Total event cost</span><strong>{formatMoney(totalCost)}</strong></div>
+        <div className="detail-summary-card"><span>Amount received</span><strong>{formatMoney(totalPaid)}</strong></div>
+        <div className="detail-summary-card pending-summary"><span>Pending amount</span><strong>{formatMoney(pending)}</strong></div>
+      </section>
 
-      <section className="panel event-overview-section">
-        <div className="panel-head"><div><div className="panel-title">Event details</div><div className="panel-sub">Event and client information</div></div></div>
-        <div className="event-overview-details">
-          <div className="event-overview-detail"><span>Client</span><strong>{client?.name || event.client || "—"}</strong></div>
-          <div className="event-overview-detail"><span>Client type</span><strong>{client?.type || "—"}</strong></div>
-          <div className="event-overview-detail"><span>Event type</span><strong>{event.type || "—"}</strong></div>
-          <div className="event-overview-detail"><span>Event date</span><strong>{formatDate(event.date)}</strong></div>
-          <div className="event-overview-detail"><span>Venue / city</span><strong>{event.venue || "—"}</strong></div>
-          <div className="event-overview-detail"><span>Client email</span><strong>{client?.email || "—"}</strong></div>
-          <div className="event-overview-detail"><span>Client phone</span><strong>{client?.phone || "—"}</strong></div>
-          {client?.type === "Company" && <>
-            <div className="event-overview-detail"><span>Company name</span><strong>{client.companyName || "—"}</strong></div>
-            <div className="event-overview-detail"><span>GST details</span><strong>{client.gstDetails || "—"}</strong></div>
-          </>}
+      <section className="panel client-tabs-panel">
+        <div className="client-tab-list" role="tablist" aria-label="Event records">
+          {tabs.map(({ name, count }) => (
+            <button
+              key={name}
+              id={`event-tab-${name.toLowerCase()}`}
+              className={`client-tab ${activeTab === name ? "active" : ""}`}
+              role="tab"
+              aria-selected={activeTab === name}
+              aria-controls={`event-panel-${name.toLowerCase()}`}
+              onClick={() => setActiveTab(name)}
+            >
+              {name}
+              {count !== null && <span>{count}</span>}
+            </button>
+          ))}
         </div>
-      </section>
 
-      <section className="panel event-overview-section">
-        <div className="panel-head"><div><div className="panel-title">Payments</div><div className="panel-sub">{payments.length} payment{payments.length === 1 ? "" : "s"} recorded</div></div></div>
-        {sortedPayments.length ? (
-          <div className="payment-table-wrap">
-            <table className="payment-table">
-              <thead><tr><th>Date</th><th>Amount received</th><th>Method</th><th>Reference</th><th>Notes</th></tr></thead>
-              <tbody>{sortedPayments.map((payment) => (
-                <tr key={payment.id}><td>{formatDate(payment.date)}</td><td className="payment-amount">{formatMoney(payment.amount)}</td><td>{payment.method || "—"}</td><td>{payment.reference || "—"}</td><td>{payment.notes || "—"}</td></tr>
-              ))}</tbody>
-            </table>
+        {activeTab === "Overview" ? (
+          <div id="event-panel-overview" className="client-tab-content" role="tabpanel" aria-labelledby="event-tab-overview">
+            <div className="client-tab-heading"><div><h2>Event and client details</h2><p>Key information and contacts linked to this event.</p></div></div>
+            <div className="client-profile-panel event-profile-panel">
+              <div className="client-profile-top"><div><div className="panel-title">{event.name}</div><div className="panel-sub">{event.type || "Event"} · {formatDate(event.date)}</div></div><span className={`event-status-badge ${(event.status || "Planning").toLowerCase().replaceAll(" ", "-")}`}>{event.status || "Planning"}</span></div>
+              <div className="client-info-grid">
+                <div className="client-info-item"><span>Client</span><strong>{client?.name || event.client || "Not linked"}</strong></div>
+                <div className="client-info-item"><span>Client type</span><strong>{client?.type || "Not provided"}</strong></div>
+                <div className="client-info-item"><span>Event type</span><strong>{event.type || "Not provided"}</strong></div>
+                <div className="client-info-item"><span>Event date</span><strong>{formatDate(event.date)}</strong></div>
+                <div className="client-info-item"><span>Venue / city</span><strong>{event.venue || "Not provided"}</strong></div>
+                <div className="client-info-item"><span>Client phone</span><strong>{client?.phone || "Not provided"}</strong></div>
+                <div className="client-info-item"><span>Client email</span><strong>{client?.email || "Not provided"}</strong></div>
+                {client?.type === "Company" && <>
+                  <div className="client-info-item"><span>Company name</span><strong>{client.companyName || client.name}</strong></div>
+                  <div className="client-info-item"><span>GST details</span><strong>{client.gstDetails || "Not provided"}</strong></div>
+                </>}
+                {client?.notes && <div className="client-info-item client-info-notes"><span>Client notes</span><strong>{client.notes}</strong></div>}
+              </div>
+            </div>
           </div>
-        ) : <div className="all-events-empty">No payments have been recorded for this event.</div>}
-      </section>
-
-      <section className="panel event-overview-section">
-        <div className="panel-head"><div><div className="panel-title">Quotations</div><div className="panel-sub">{quotations.length} quotation{quotations.length === 1 ? "" : "s"} linked to this event</div></div></div>
-        {sortedQuotations.length ? (
-          <div className="payment-table-wrap">
-            <table className="payment-table">
-              <thead><tr><th>Quotation ID</th><th>Title</th><th>Amount</th><th>Status</th><th>Created</th></tr></thead>
-              <tbody>{sortedQuotations.map((quotation) => (
-                <tr key={quotation.id}><td>{quotation.quotationNumber}</td><td>{quotation.title}</td><td className="payment-amount">{formatMoney(quotation.amount)}</td><td><span className={`quotation-status status-${quotation.status.toLowerCase().replaceAll(" ", "-")}`}>{quotation.status}</span></td><td>{formatDate(String(quotation.createdAt || "").slice(0, 10))}</td></tr>
-              ))}</tbody>
-            </table>
+        ) : activeTab === "Payments" ? (
+          <div id="event-panel-payments" className="client-tab-content" role="tabpanel" aria-labelledby="event-tab-payments">
+            <div className="client-tab-heading"><div><h2>Payments</h2><p>Payments received for this event.</p></div></div>
+            {sortedPayments.length ? (
+              <div className="payment-table-wrap">
+                <table className="payment-table">
+                  <thead><tr><th>Date</th><th>Amount received</th><th>Method</th><th>Reference</th><th>Notes</th></tr></thead>
+                  <tbody>{sortedPayments.map((payment) => (
+                    <tr key={payment.id}><td>{formatDate(payment.date)}</td><td className="payment-amount">{formatMoney(payment.amount)}</td><td>{payment.method || "—"}</td><td>{payment.reference || "—"}</td><td>{payment.notes || "—"}</td></tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            ) : <div className="empty detail-empty">No payments have been recorded for this event.</div>}
           </div>
-        ) : <div className="all-events-empty">No quotations have been created for this event.</div>}
+        ) : (
+          <div id="event-panel-quotations" className="client-tab-content" role="tabpanel" aria-labelledby="event-tab-quotations">
+            <div className="client-tab-heading"><div><h2>Quotations</h2><p>Quotations associated with this event.</p></div></div>
+            {sortedQuotations.length ? (
+              <div className="payment-table-wrap">
+                <table className="payment-table quotation-table">
+                  <thead><tr><th>Quotation ID</th><th>Title</th><th>Amount</th><th>Status</th><th>Valid until</th></tr></thead>
+                  <tbody>{sortedQuotations.map((quotation) => (
+                    <tr key={quotation.id}>
+                      <td>{quotation.quotationNumber}</td><td>{quotation.title}</td><td className="payment-amount">{formatMoney(quotation.amount)}</td>
+                      <td><span className={`quotation-status status-${quotation.status.toLowerCase().replaceAll(" ", "-")}`}>{quotation.status}</span></td>
+                      <td>{quotation.validUntil ? formatDate(quotation.validUntil) : "—"}</td>
+                    </tr>
+                  ))}</tbody>
+                </table>
+              </div>
+            ) : <div className="empty detail-empty">No quotations have been created for this event.</div>}
+          </div>
+        )}
       </section>
     </section>
   );
