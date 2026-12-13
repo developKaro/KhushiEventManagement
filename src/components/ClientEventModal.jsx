@@ -38,7 +38,7 @@ export default function ClientEventModal({ client, event, eventTypes = [], onClo
           <div className="field"><label htmlFor="client-event-date">Event date *</label><input className="control" id="client-event-date" type="date" value={form.date} onChange={update("date")} required /></div>
           <div className="field"><label htmlFor="client-event-venue">Venue / city</label><input className="control" id="client-event-venue" value={form.venue} onChange={update("venue")} /></div>
           <div className="field"><label htmlFor="client-event-cost">Total event cost (₹)</label><input className="control" id="client-event-cost" type="number" min="0" step="0.01" value={form.budget} readOnly aria-describedby="client-event-cost-help" /><small id="client-event-cost-help" className="modal-subtitle">Updated automatically from confirmed quotations.</small></div>
-          <div className="field"><label htmlFor="client-event-status">Status</label><select className="control" id="client-event-status" value={form.status} onChange={update("status")}><option>Planning</option><option>Confirmed</option><option>Pending</option></select></div>
+          <div className="field"><label htmlFor="client-event-status">Status</label><select className="control" id="client-event-status" value={form.status} onChange={update("status")}><option>Planning</option><option>Confirmed</option><option>Pending</option><option>Completed</option></select></div>
         </div>
         <div className="modal-actions"><button className="secondary" type="button" onClick={onClose}>Cancel</button><button className="primary" type="submit">{event ? "Save changes" : "Save event"}</button></div>
       </form>
