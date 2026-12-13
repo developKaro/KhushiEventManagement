@@ -22,6 +22,7 @@ const toRow = (record) => {
     investor_id: investorId,
     event_id: eventId,
     allocation_percentage: allocationPercentage,
+    allocated_amount: Number(record.allocatedAmount ?? record.allocated_amount) || 0,
     notes: cleanText(record.notes) || null,
   };
 };
