@@ -1,24 +1,32 @@
 import { cleanText, requireId, run } from "./queryUtils.js";
 
-const TYPES = ["Investment", "Return"];
+const CONTRIBUTION_TYPES = ["Investment", "Top-up"];
+const TYPES = [...CONTRIBUTION_TYPES, "Return"];
+const MINIMUM_CONTRIBUTION = 100000;
 
 const fromRow = (row) => row && ({
   ...row,
+  investorId: row.investor_id,
+  investorName: row.investor_name,
   eventId: row.event_id,
   transactionType: row.transaction_type,
   transactionDate: row.transaction_date,
   createdAt: row.created_at,
-  updatedAt: row.updated_at,
 });
 
-const toRow = (record) => {
-  const investorName = cleanText(record.investorName || record.investor_name);
+const toRow = (record, investor) => {
+  const investorId = record.investorId || record.investor_id || investor?.id;
+  const investorName = cleanText(investor?.name || record.investorName || record.investor_name);
   const transactionType = record.transactionType || record.transaction_type;
   const amount = Number(record.amount);
-  if (!investorName) throw new Error("Investor name is required.");
-  if (!TYPES.includes(transactionType)) throw new Error("Select Investment or Return.");
+  if (!investorId || !investorName) throw new Error("Select an investor profile.");
+  if (!TYPES.includes(transactionType)) throw new Error("Select Investment, Top-up, or Return.");
   if (!Number.isFinite(amount) || amount <= 0) throw new Error("Amount must be greater than zero.");
+  if (CONTRIBUTION_TYPES.includes(transactionType) && amount < MINIMUM_CONTRIBUTION) {
+    throw new Error("Each investment and top-up must be at least ₹1,00,000.");
+  }
   return {
+    investor_id: investorId,
     investor_name: investorName,
     transaction_type: transactionType,
     amount,
@@ -28,12 +36,20 @@ const toRow = (record) => {
   };
 };
 
+const formatMoney = (amount) => new Intl.NumberFormat("en-IN", {
+  style: "currency",
+  currency: "INR",
+  maximumFractionDigits: 2,
+}).format(amount || 0);
+
 export function createInvestorTransactionModel(supabase) {
   const table = () => supabase.from("investor_transactions");
 
   return {
-    async list() {
-      return (await run(table().select("*").order("transaction_date", { ascending: false }))).map(fromRow);
+    async list({ investorId } = {}) {
+      let query = table().select("*").order("transaction_date", { ascending: false });
+      if (investorId) query = query.eq("investor_id", requireId(investorId));
+      return (await run(query)).map(fromRow);
     },
 
     async getById(id) {
@@ -41,18 +57,23 @@ export function createInvestorTransactionModel(supabase) {
     },
 
     async create(record) {
-      return fromRow(await run(table().insert(toRow(record)).select("*").single()));
-    },
+      const investorId = requireId(record.investorId || record.investor_id, "investorId");
+      const investor = await run(supabase.from("investors").select("id, name").eq("id", investorId).single());
+      const payload = toRow(record, investor);
 
-    async update(id, changes) {
-      const recordId = requireId(id);
-      const current = await this.getById(recordId);
-      return fromRow(await run(table().update(toRow({ ...current, ...changes })).eq("id", recordId).select("*").single()));
-    },
+      if (payload.transaction_type === "Return") {
+        const rows = await run(table().select("transaction_type, amount").eq("investor_id", investorId));
+        const invested = rows
+          .filter((item) => CONTRIBUTION_TYPES.includes(item.transaction_type))
+          .reduce((sum, item) => sum + Number(item.amount || 0), 0);
+        const returned = rows
+          .filter((item) => item.transaction_type === "Return")
+          .reduce((sum, item) => sum + Number(item.amount || 0), 0);
+        const available = Math.max(invested - returned, 0);
+        if (payload.amount > available) throw new Error(`Return exceeds the available balance of ${formatMoney(available)}.`);
+      }
 
-    async remove(id) {
-      await run(table().delete().eq("id", requireId(id)));
-      return true;
+      return fromRow(await run(table().insert(payload).select("*").single()));
     },
   };
 }
