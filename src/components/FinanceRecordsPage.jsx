@@ -12,16 +12,17 @@ const displayDate = (value) => value
   : "—";
 
 const emptyExpense = () => ({ description: "", category: "General", vendorName: "", amount: "", expenseDate: today(), eventId: "", notes: "" });
-const emptyInvestorTransaction = () => ({ investorName: "", transactionType: "Investment", amount: "", transactionDate: today(), eventId: "", notes: "" });
+const emptyInvestorTransaction = (investor) => ({ investorId: investor?.id || "", investorName: investor?.name || "", transactionType: "Investment", amount: "", transactionDate: today(), eventId: "", notes: "" });
 
 export default function FinanceRecordsPage({
   events,
+  investors,
   expenses,
   investorTransactions,
+  onNavigate,
   onSaveExpense,
   onDeleteExpense,
   onSaveInvestorTransaction,
-  onDeleteInvestorTransaction,
 }) {
   const [activeTab, setActiveTab] = useState("Expenses");
   const [modalType, setModalType] = useState(null);
@@ -29,7 +30,7 @@ export default function FinanceRecordsPage({
   const [form, setForm] = useState({});
   const [error, setError] = useState("");
 
-  const invested = investorTransactions.filter((item) => item.transactionType === "Investment").reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  const invested = investorTransactions.filter((item) => (item.transactionType === "Investment" || item.transactionType === "Top-up")).reduce((sum, item) => sum + Number(item.amount || 0), 0);
   const returned = investorTransactions.filter((item) => item.transactionType === "Return").reduce((sum, item) => sum + Number(item.amount || 0), 0);
   const returnable = Math.max(invested - returned, 0);
   const totalExpenses = expenses.reduce((sum, item) => sum + Number(item.amount || 0), 0);
@@ -50,7 +51,7 @@ export default function FinanceRecordsPage({
   const startAdd = (type) => {
     setModalType(type);
     setEditingRecord(null);
-    setForm(type === "expense" ? emptyExpense() : emptyInvestorTransaction());
+    setForm(type === "expense" ? emptyExpense() : emptyInvestorTransaction(investors.find((investor) => investor.status === "Active")));
     setError("");
   };
 
@@ -84,7 +85,20 @@ export default function FinanceRecordsPage({
       return;
     }
 
-    const key = form.investorName.trim().toLowerCase();
+    const selectedInvestor = investors.find((investor) => String(investor.id) === String(form.investorId));
+    if (!selectedInvestor) {
+      setError("Add an investor profile before recording an investment.");
+      return;
+    }
+    if ((form.transactionType === "Investment" || form.transactionType === "Top-up") && amount < 100000) {
+      setError("Each investment and top-up must be at least ₹1,00,000.");
+      return;
+    }
+    if ((form.transactionType === "Investment" || form.transactionType === "Top-up") && selectedInvestor.status !== "Active") {
+      setError("Only Active investors can add an investment or top-up.");
+      return;
+    }
+    const key = selectedInvestor.name.trim().toLowerCase();
     const group = investorGroups.get(key) || { invested: 0, returned: 0 };
     const currentAmount = editingRecord ? Number(editingRecord.amount || 0) : 0;
     if (form.transactionType === "Return") {
@@ -102,18 +116,13 @@ export default function FinanceRecordsPage({
       }
     }
 
-    const saved = await onSaveInvestorTransaction({ ...form, id: editingRecord?.id, amount });
+    const saved = await onSaveInvestorTransaction({ ...form, investorId: selectedInvestor.id, investorName: selectedInvestor.name, amount });
     if (saved) closeModal();
   };
 
   const removeExpense = async (record) => {
     if (!window.confirm("Delete this expense record?")) return;
     await onDeleteExpense(record);
-  };
-
-  const removeInvestorTransaction = async (record) => {
-    if (!window.confirm("Delete this investor transaction?")) return;
-    await onDeleteInvestorTransaction(record);
   };
 
   return (
@@ -156,15 +165,15 @@ export default function FinanceRecordsPage({
           </div>
         ) : (
           <div className="client-tab-content">
-            <div className="client-tab-heading"><div><h2>Investor funds</h2><p>Record investments and repayments. Returnable is investment less returns.</p></div><button className="primary" type="button" onClick={() => startAdd("investor")}><span className="plus">+</span>Record transaction</button></div>
+            <div className="client-tab-heading"><div><h2>Investor funds</h2><p>Record investments and repayments. Returnable is investment less returns.</p></div><button className="primary" type="button" onClick={() => investors.length ? startAdd("investor") : onNavigate("Investors")}><span className="plus">+</span>{investors.length ? "Record transaction" : "Add investor"}</button></div>
             {investorTransactions.length ? (
               <div className="payment-table-wrap"><table className="payment-table">
-                <thead><tr><th>Date</th><th>Investor</th><th>Transaction</th><th>Event</th><th>Notes</th><th>Amount</th><th>Actions</th></tr></thead>
+                <thead><tr><th>Date</th><th>Investor</th><th>Transaction</th><th>Event</th><th>Notes</th><th>Amount</th></tr></thead>
                 <tbody>{[...investorTransactions].sort((a, b) => String(b.transactionDate).localeCompare(String(a.transactionDate))).map((item) => (
-                  <tr key={item.id}><td>{displayDate(item.transactionDate)}</td><td>{item.investorName}</td><td><span className={`quotation-status ${item.transactionType === "Return" ? "status-rejected" : "status-confirmed"}`}>{item.transactionType}</span></td><td>{eventNames.get(String(item.eventId)) || "General"}</td><td>{item.notes || "—"}</td><td className="payment-amount">{formatMoney(item.amount)}</td><td><button className="client-action" type="button" onClick={() => startEdit("investor", item)}>Edit</button> <button className="client-action danger-action" type="button" onClick={() => removeInvestorTransaction(item)}>Delete</button></td></tr>
+                  <tr key={item.id}><td>{displayDate(item.transactionDate)}</td><td>{item.investorName}</td><td><span className={`quotation-status ${item.transactionType === "Return" ? "status-rejected" : "status-confirmed"}`}>{item.transactionType}</span></td><td>{eventNames.get(String(item.eventId)) || "General"}</td><td>{item.notes || "—"}</td><td className="payment-amount">{formatMoney(item.amount)}</td></tr>
                 ))}</tbody>
               </table></div>
-            ) : <div className="empty detail-empty">No investor transactions yet. Record an investment to track the amount returnable.</div>}
+            ) : <div className="empty detail-empty">{investors.length ? "No investor transactions yet. Record an investment to track the amount returnable." : <>Add an investor profile before recording investor funds. <button type="button" className="client-action" onClick={() => onNavigate("Investors")}>Open Investors</button></>}</div>}
           </div>
         )}
       </section>
@@ -185,9 +194,9 @@ export default function FinanceRecordsPage({
               </div>
             ) : (
               <div className="form-grid">
-                <div className="field"><label htmlFor="investor-name">Investor name *</label><input className="control" id="investor-name" value={form.investorName || ""} onChange={update("investorName")} required /></div>
-                <div className="field"><label htmlFor="investor-transaction-type">Transaction type *</label><select className="control" id="investor-transaction-type" value={form.transactionType || "Investment"} onChange={update("transactionType")}><option>Investment</option><option>Return</option></select></div>
-                <div className="field"><label htmlFor="investor-amount">Amount (₹) *</label><input className="control" id="investor-amount" type="number" min="0.01" step="0.01" value={form.amount || ""} onChange={update("amount")} required /></div>
+                <div className="field"><label htmlFor="investor-name">Investor *</label><select className="control" id="investor-name" value={form.investorId || ""} onChange={(event) => { const selected = investors.find((investor) => String(investor.id) === String(event.target.value)); setForm((current) => ({ ...current, investorId: event.target.value, investorName: selected?.name || "" })); }} required><option value="">Select investor</option>{investors.filter((investor) => investor.status === "Active").map((investor) => <option key={investor.id} value={investor.id}>{investor.investorCode} · {investor.name}</option>)}</select></div>
+                <div className="field"><label htmlFor="investor-transaction-type">Transaction type *</label><select className="control" id="investor-transaction-type" value={form.transactionType || "Investment"} onChange={update("transactionType")}><option>Investment</option><option>Top-up</option><option>Return</option></select></div>
+                <div className="field"><label htmlFor="investor-amount">Amount (₹) *</label><input className="control" id="investor-amount" type="number" min={form.transactionType === "Return" ? "0.01" : "100000"} step="0.01" value={form.amount || ""} onChange={update("amount")} required /></div>
                 <div className="field"><label htmlFor="investor-date">Date *</label><input className="control" id="investor-date" type="date" value={form.transactionDate || today()} onChange={update("transactionDate")} required /></div>
                 <div className="field"><label htmlFor="investor-event">Event (optional)</label><select className="control" id="investor-event" value={form.eventId || ""} onChange={update("eventId")}><option value="">General / no event</option>{events.map((event) => <option key={event.id} value={event.id}>{event.name}</option>)}</select></div>
                 <div className="field full"><label htmlFor="investor-notes">Notes</label><textarea className="control quotation-textarea" id="investor-notes" value={form.notes || ""} onChange={update("notes")} /></div>
