@@ -6,6 +6,7 @@ import ClientsPage from "./components/ClientsPage.jsx";
 import QuotationsPage from "./components/QuotationsPage.jsx";
 import AuthPage from "./components/AuthPage.jsx";
 import EventOverviewPage from "./components/EventOverviewPage.jsx";
+import FinanceRecordsPage from "./components/FinanceRecordsPage.jsx";
 import EventsPage from "./components/EventsPage.jsx";
 import PasswordRecoveryPage from "./components/PasswordRecoveryPage.jsx";
 import PriorityTasks from "./components/PriorityTasks.jsx";
@@ -104,6 +105,8 @@ export default function App() {
   const [tasks, setTasks] = useState([]);
   const [clients, setClients] = useState([]);
   const [payments, setPayments] = useState([]);
+  const [expenses, setExpenses] = useState([]);
+  const [investorTransactions, setInvestorTransactions] = useState([]);
   const [vendors, setVendors] = useState([]);
   const [eventTypes, setEventTypes] = useState([]);
   const [quotations, setQuotations] = useState([]);
@@ -133,8 +136,8 @@ export default function App() {
       for (const name of defaultEventTypes) {
         if (!knownEventTypeNames.has(name.toLowerCase())) await models.eventTypes.create({ name });
       }
-      const [nextClients, rawEvents, nextTasks, nextPayments, nextVendors, nextEventTypes, nextQuotations] = await Promise.all([
-        models.clients.list(), models.events.list(), models.tasks.list(), models.payments.list(), models.vendors.list(), models.eventTypes.list(), models.quotations.list(),
+      const [nextClients, rawEvents, nextTasks, nextPayments, nextVendors, nextEventTypes, nextQuotations, nextExpenses, nextInvestorTransactions] = await Promise.all([
+        models.clients.list(), models.events.list(), models.tasks.list(), models.payments.list(), models.vendors.list(), models.eventTypes.list(), models.quotations.list(), models.expenses.list(), models.investorTransactions.list(),
       ]);
       const nextEvents = rawEvents.map((event) => ({
         ...event,
@@ -144,6 +147,8 @@ export default function App() {
       setEvents(nextEvents);
       setTasks(nextTasks);
       setPayments(nextPayments);
+      setExpenses(nextExpenses);
+      setInvestorTransactions(nextInvestorTransactions);
       setVendors(nextVendors);
       setEventTypes(nextEventTypes);
       setQuotations(nextQuotations);
@@ -172,7 +177,7 @@ export default function App() {
       setLoadError("");
       if (nextSession) loadWorkspace();
       else {
-        setClients([]); setEvents([]); setTasks([]); setPayments([]); setVendors([]); setEventTypes([]); setQuotations([]);
+        setClients([]); setEvents([]); setTasks([]); setPayments([]); setExpenses([]); setInvestorTransactions([]); setVendors([]); setEventTypes([]); setQuotations([]);
       }
     });
     return () => { active = false; subscription.unsubscribe(); };
@@ -255,6 +260,48 @@ export default function App() {
     } catch (error) { notify(error.message || "Could not record payment"); }
   };
 
+  const saveExpense = async (data) => {
+    try {
+      const saved = data.id
+        ? await models.expenses.update(data.id, data)
+        : await models.expenses.create(data);
+      setExpenses((current) => data.id
+        ? current.map((item) => item.id === saved.id ? saved : item)
+        : [saved, ...current]);
+      notify(data.id ? "Expense updated" : "Expense recorded");
+      return saved;
+    } catch (error) { notify(error.message || "Could not save expense"); }
+  };
+
+  const deleteExpense = async (data) => {
+    try {
+      await models.expenses.remove(data.id);
+      setExpenses((current) => current.filter((item) => item.id !== data.id));
+      notify("Expense deleted");
+    } catch (error) { notify(error.message || "Could not delete expense"); }
+  };
+
+  const saveInvestorTransaction = async (data) => {
+    try {
+      const saved = data.id
+        ? await models.investorTransactions.update(data.id, data)
+        : await models.investorTransactions.create(data);
+      setInvestorTransactions((current) => data.id
+        ? current.map((item) => item.id === saved.id ? saved : item)
+        : [saved, ...current]);
+      notify(data.id ? "Investor transaction updated" : "Investor transaction recorded");
+      return saved;
+    } catch (error) { notify(error.message || "Could not save investor transaction"); }
+  };
+
+  const deleteInvestorTransaction = async (data) => {
+    try {
+      await models.investorTransactions.remove(data.id);
+      setInvestorTransactions((current) => current.filter((item) => item.id !== data.id));
+      notify("Investor transaction deleted");
+    } catch (error) { notify(error.message || "Could not delete investor transaction"); }
+  };
+
   const saveQuotation = async (quotationData) => {
     try {
       const previous = quotationData.id
@@ -314,6 +361,17 @@ export default function App() {
   const activeEventsCount = events.filter((event) => event.status !== "Completed").length;
   const pendingPayments = events.reduce((total, event) => total
     + Math.max((Number(event.budget) || 0) - (eventPayments.get(String(event.id)) || 0), 0), 0);
+  const totalEventValue = events.reduce((sum, event) => sum + (Number(event.budget) || 0), 0);
+  const receivedPayments = payments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
+  const totalExpenses = expenses.reduce((sum, expense) => sum + (Number(expense.amount) || 0), 0);
+  const netCashProfit = receivedPayments - totalExpenses;
+  const investorInvestment = investorTransactions
+    .filter((item) => item.transactionType === "Investment")
+    .reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+  const investorReturned = investorTransactions
+    .filter((item) => item.transactionType === "Return")
+    .reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+  const investorReturnable = Math.max(investorInvestment - investorReturned, 0);
   const currentYearEventIds = new Set(currentYearEvents.map((event) => String(event.id)));
   const receivedThisYear = payments
     .filter((payment) => currentYearEventIds.has(String(payment.eventId)))
@@ -362,6 +420,16 @@ export default function App() {
               onOpenEvent={setSelectedEventId}
               onCreateEvent={() => setModalOpen(true)}
             />
+          ) : activePage === "Budget & payments" ? (
+            <FinanceRecordsPage
+              events={events}
+              expenses={expenses}
+              investorTransactions={investorTransactions}
+              onSaveExpense={saveExpense}
+              onDeleteExpense={deleteExpense}
+              onSaveInvestorTransaction={saveInvestorTransaction}
+              onDeleteInvestorTransaction={deleteInvestorTransaction}
+            />
           ) : activePage === "Clients" ? (
             <ClientsPage clients={clients} events={events} payments={payments} eventTypes={eventTypes} quotations={quotations} onSaveQuotation={saveQuotation} onLoadQuotationAudit={loadQuotationAudit} onSave={saveClient} onNotify={notify} onAddEvent={(data) => saveEvent(data)} onUpdateEvent={updateEvent} onDeleteEvent={deleteEvent} onAddPayment={addPayment} onUpdatePayment={updatePayment} onDeletePayment={deletePayment} />
           ) : activePage === "Quotations" ? (
@@ -370,10 +438,18 @@ export default function App() {
             <section className="welcome"><div><div className="eyebrow">{dateLabel}</div><h1>Event dashboard</h1><p>Your payments, event progress, and annual receipts at a glance.</p></div>
               <button className="primary" onClick={() => setModalOpen(true)}><span className="plus">+</span>Create new event</button></section>
             <StatsGrid
-              pendingPayments={pendingPayments}
+              totalEvents={events.length}
               activeEventsCount={activeEventsCount}
               completedEventsCount={completedEventsCount}
+              totalEventValue={totalEventValue}
+              pendingPayments={pendingPayments}
+              receivedPayments={receivedPayments}
               receivedThisYear={receivedThisYear}
+              totalExpenses={totalExpenses}
+              netCashProfit={netCashProfit}
+              investorInvestment={investorInvestment}
+              investorReturned={investorReturned}
+              investorReturnable={investorReturnable}
               currentYear={currentYear}
             />
             <div className="dashboard-grid"><div className="main-column">
