@@ -6,181 +6,249 @@ const today = () => {
   date.setMinutes(date.getMinutes() - date.getTimezoneOffset());
   return date.toISOString().slice(0, 10);
 };
-
-const formatDate = (value) => value
+const moneyDate = (value) => value
   ? new Date(`${value}T12:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
   : "—";
+const keyOf = (value) => String(value || "").trim().toLowerCase();
+const emptyProfile = () => ({
+  name: "", phone: "", email: "", address: "", idProofType: "", idProofLast4: "",
+  bankName: "", accountHolderName: "", ifsc: "", accountLast4: "", agreementDetails: "",
+  status: "Active", kycStatus: "Pending",
+});
+const emptyTransaction = (investorId, investorName) => ({
+  investorId, investorName, transactionType: "Investment", amount: "",
+  transactionDate: today(), eventId: "", notes: "",
+});
 
-const investorKey = (value) => String(value || "").trim().toLowerCase();
-
-export default function InvestorsPage({ events, investorTransactions, onSaveInvestorTransaction, onDeleteInvestorTransaction }) {
+export default function InvestorsPage({ investors, events, investorTransactions, onSaveInvestor, onLoadAudit, onSaveInvestorTransaction }) {
   const [query, setQuery] = useState("");
-  const [selectedKey, setSelectedKey] = useState(null);
+  const [selectedInvestorId, setSelectedInvestorId] = useState(null);
   const [activeTab, setActiveTab] = useState("Overview");
-  const [showModal, setShowModal] = useState(false);
-  const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState({});
-  const [error, setError] = useState("");
+  const [modalType, setModalType] = useState(null);
+  const [editingInvestor, setEditingInvestor] = useState(null);
+  const [profileForm, setProfileForm] = useState(emptyProfile());
+  const [transactionForm, setTransactionForm] = useState({});
+  const [profileError, setProfileError] = useState("");
+  const [transactionError, setTransactionError] = useState("");
+  const [auditRows, setAuditRows] = useState([]);
 
-  const investors = useMemo(() => {
+  const transactionsByInvestor = useMemo(() => {
     const grouped = new Map();
-    for (const record of investorTransactions) {
-      const key = investorKey(record.investorName);
-      if (!key) continue;
-      const investor = grouped.get(key) || {
-        key,
-        name: record.investorName.trim(),
-        invested: 0,
-        returned: 0,
-        transactions: [],
-      };
-      if (record.transactionType === "Investment") investor.invested += Number(record.amount) || 0;
-      if (record.transactionType === "Return") investor.returned += Number(record.amount) || 0;
-      investor.transactions.push(record);
-      grouped.set(key, investor);
+    for (const item of investorTransactions) {
+      const investorId = String(item.investorId || "");
+      if (!investorId) continue;
+      const records = grouped.get(investorId) || [];
+      records.push(item);
+      grouped.set(investorId, records);
     }
-    return [...grouped.values()]
-      .map((investor) => ({ ...investor, returnable: Math.max(investor.invested - investor.returned, 0) }))
-      .sort((a, b) => a.name.localeCompare(b.name));
+    return grouped;
   }, [investorTransactions]);
 
-  const totalInvested = investorTransactions
-    .filter((record) => record.transactionType === "Investment")
-    .reduce((sum, record) => sum + (Number(record.amount) || 0), 0);
-  const totalReturned = investorTransactions
-    .filter((record) => record.transactionType === "Return")
-    .reduce((sum, record) => sum + (Number(record.amount) || 0), 0);
-  const selectedInvestor = investors.find((investor) => investor.key === selectedKey) || null;
-  const filteredInvestors = investors.filter((investor) => (
-    `${investor.name} ${investor.transactions.map((record) => record.notes || "").join(" ")}`
+  const summaries = useMemo(() => investors.map((investor) => {
+    const transactions = transactionsByInvestor.get(String(investor.id)) || [];
+    const invested = transactions
+      .filter((item) => item.transactionType === "Investment" || item.transactionType === "Top-up")
+      .reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+    const returned = transactions
+      .filter((item) => item.transactionType === "Return")
+      .reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+    return { investor, transactions, invested, returned, available: Math.max(invested - returned, 0), allocated: 0 };
+  }), [investors, transactionsByInvestor]);
+
+  const selectedSummary = summaries.find((item) => String(item.investor.id) === String(selectedInvestorId)) || null;
+  const filtered = summaries.filter(({ investor }) => (
+    `${investor.name} ${investor.investorCode} ${investor.email || ""} ${investor.phone || ""}`
       .toLowerCase().includes(query.toLowerCase())
   ));
   const eventNames = useMemo(() => new Map(events.map((event) => [String(event.id), event.name])), [events]);
 
-  const openAdd = () => {
-    setEditing(null);
-    setForm({
-      investorName: selectedInvestor?.name || "",
-      transactionType: "Investment",
-      amount: "",
-      transactionDate: today(),
-      eventId: "",
-      notes: "",
-    });
-    setError("");
-    setShowModal(true);
+  const totals = summaries.reduce((result, item) => ({
+    invested: result.invested + item.invested,
+    returned: result.returned + item.returned,
+    available: result.available + item.available,
+  }), { invested: 0, returned: 0, available: 0 });
+
+  const openCreateProfile = () => {
+    setEditingInvestor(null);
+    setProfileForm(emptyProfile());
+    setProfileError("");
+    setModalType("profile");
   };
 
-  const openEdit = (record) => {
-    setEditing(record);
-    setForm({
-      investorName: record.investorName,
-      transactionType: record.transactionType,
-      amount: record.amount,
-      transactionDate: record.transactionDate || today(),
-      eventId: record.eventId || "",
-      notes: record.notes || "",
+  const openEditProfile = () => {
+    if (!selectedSummary) return;
+    const { investor } = selectedSummary;
+    setEditingInvestor(investor);
+    setProfileForm({
+      name: investor.name || "", phone: investor.phone || "", email: investor.email || "",
+      address: investor.address || "", idProofType: investor.idProofType || "",
+      idProofLast4: investor.idProofLast4 || "", bankName: investor.bankName || "",
+      accountHolderName: investor.accountHolderName || "", ifsc: investor.ifsc || "",
+      accountLast4: investor.accountLast4 || "", agreementDetails: investor.agreementDetails || "",
+      status: investor.status || "Active", kycStatus: investor.kycStatus || "Pending",
     });
-    setError("");
-    setShowModal(true);
+    setProfileError("");
+    setModalType("profile");
+  };
+
+  const openTransaction = () => {
+    setTransactionForm(emptyTransaction(selectedSummary?.investor.id || "", selectedSummary?.investor.name || ""));
+    setTransactionError("");
+    setModalType("transaction");
   };
 
   const closeModal = () => {
-    setShowModal(false);
-    setEditing(null);
-    setError("");
+    setModalType(null);
+    setEditingInvestor(null);
+    setProfileError("");
+    setTransactionError("");
   };
 
-  const update = (field) => (event) => setForm((current) => ({ ...current, [field]: event.target.value }));
+  const selectInvestor = async (investor) => {
+    setSelectedInvestorId(investor.id);
+    setActiveTab("Overview");
+    setAuditRows(await onLoadAudit(investor.id));
+  };
 
-  const submit = async (event) => {
+  const updateProfile = (field) => (event) => setProfileForm((current) => ({ ...current, [field]: event.target.value }));
+  const updateTransaction = (field) => (event) => setTransactionForm((current) => ({ ...current, [field]: event.target.value }));
+
+  const submitProfile = async (event) => {
     event.preventDefault();
-    setError("");
-    const name = form.investorName.trim();
-    const amount = Number(form.amount);
-    if (!name) return setError("Investor name is required.");
-    if (!Number.isFinite(amount) || amount <= 0) return setError("Enter an amount greater than zero.");
-
-    const key = investorKey(name);
-    const grouped = investors.find((item) => item.key === key) || { invested: 0, returned: 0 };
-    const editingIsSameInvestor = editing && investorKey(editing.investorName) === key;
-    const investedBefore = grouped.invested - (editingIsSameInvestor && editing.transactionType === "Investment" ? Number(editing.amount) : 0);
-    const returnedBefore = grouped.returned - (editingIsSameInvestor && editing.transactionType === "Return" ? Number(editing.amount) : 0);
-
-    if (form.transactionType === "Return" && amount > investedBefore - returnedBefore) {
-      return setError(`Return exceeds the available balance of ${formatMoney(Math.max(investedBefore - returnedBefore, 0))}.`);
+    setProfileError("");
+    if (profileForm.idProofLast4 && !/^[A-Za-z0-9]{4}$/.test(profileForm.idProofLast4.trim())) {
+      setProfileError("Enter only the last four characters of the ID proof reference.");
+      return;
     }
-    if (form.transactionType === "Investment" && investedBefore + amount < returnedBefore) {
-      return setError("Investment cannot be lower than the amount already returned.");
+    if (profileForm.accountLast4 && !/^\d{4}$/.test(profileForm.accountLast4.trim())) {
+      setProfileError("Enter only the last four digits of the bank account.");
+      return;
+    }
+    if (editingInvestor && profileForm.status === "Closed" && selectedSummary?.available > 0) {
+      setProfileError("An investor with an outstanding balance cannot be closed.");
+      return;
+    }
+    const saved = await onSaveInvestor({ ...profileForm, id: editingInvestor?.id });
+    if (saved) {
+      closeModal();
+      if (!editingInvestor) setSelectedInvestorId(saved.id);
+    }
+  };
+
+  const submitTransaction = async (event) => {
+    event.preventDefault();
+    setTransactionError("");
+    const amount = Number(transactionForm.amount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setTransactionError("Enter an amount greater than zero.");
+      return;
+    }
+    if ((transactionForm.transactionType === "Investment" || transactionForm.transactionType === "Top-up") && amount < 100000) {
+      setTransactionError("Each investment and top-up must be at least ₹1,00,000.");
+      return;
     }
 
-    const saved = await onSaveInvestorTransaction({
-      ...form,
-      id: editing?.id,
-      investorName: name,
-      amount,
-      eventId: form.eventId || null,
-    });
+    const investorId = transactionForm.investorId || selectedSummary?.investor.id;
+    const investor = investors.find((item) => String(item.id) === String(investorId));
+    if (!investor) {
+      setTransactionError("Select an investor profile first.");
+      return;
+    }
+    if ((transactionForm.transactionType === "Investment" || transactionForm.transactionType === "Top-up") && investor.status !== "Active") {
+      setTransactionError("Only Active investors can add an investment or top-up.");
+      return;
+    }
+    if (transactionForm.transactionType === "Return" && amount > (selectedSummary?.available ?? summaries.find((item) => String(item.investor.id) === String(investorId))?.available ?? 0)) {
+      setTransactionError("Return amount cannot exceed the available investor balance.");
+      return;
+    }
+
+    const saved = await onSaveInvestorTransaction({ ...transactionForm, investorId, amount });
     if (saved) closeModal();
   };
 
-  const remove = async (record) => {
-    if (!window.confirm("Delete this investor transaction?")) return;
-    await onDeleteInvestorTransaction(record);
-  };
-
-  const selectInvestor = (investor) => {
-    setSelectedKey(investor.key);
-    setActiveTab("Overview");
+  const renderTransactions = (records) => {
+    const sorted = [...records].sort((a, b) => String(b.transactionDate || "").localeCompare(String(a.transactionDate || "")));
+    return sorted.length ? (
+      <div className="payment-table-wrap">
+        <table className="payment-table">
+          <thead><tr><th>Date</th><th>Type</th><th>Event</th><th>Notes</th><th>Amount</th></tr></thead>
+          <tbody>{sorted.map((record) => (
+            <tr key={record.id}>
+              <td>{moneyDate(record.transactionDate)}</td>
+              <td><span className={`quotation-status ${record.transactionType === "Return" ? "status-rejected" : "status-confirmed"}`}>{record.transactionType}</span></td>
+              <td>{eventNames.get(String(record.eventId)) || "General"}</td>
+              <td>{record.notes || "—"}</td>
+              <td className="payment-amount">{formatMoney(record.amount)}</td>
+            </tr>
+          ))}</tbody>
+        </table>
+      </div>
+    ) : <div className="empty detail-empty">No investment history has been recorded.</div>;
   };
 
   return (
     <section className="client-details-page investors-page">
-      {selectedInvestor ? (
+      {selectedSummary ? (
         <>
           <div className="client-details-heading">
-            <button className="secondary back-to-clients" type="button" onClick={() => setSelectedKey(null)}>← Back to investors</button>
+            <button className="secondary back-to-clients" type="button" onClick={() => setSelectedInvestorId(null)}>← Back to investors</button>
             <div className="client-details-title-row">
-              <div><div className="eyebrow">Investor profile</div><h1>{selectedInvestor.name}</h1></div>
-              <button className="primary" type="button" onClick={openAdd}><span className="plus">+</span>Record transaction</button>
+              <div><div className="eyebrow">Investor profile · {selectedSummary.investor.investorCode}</div><h1>{selectedSummary.investor.name}</h1></div>
+              <div className="investor-page-actions">
+                <button className="secondary" type="button" onClick={openEditProfile}>Edit profile</button>
+                <button className="primary" type="button" onClick={openTransaction} disabled={selectedSummary.investor.status !== "Active"}><span className="plus">+</span>Record transaction</button>
+              </div>
             </div>
           </div>
-          <section className="detail-summary-grid" aria-label="Investor balance">
-            <div className="detail-summary-card"><span>Total investment</span><strong>{formatMoney(selectedInvestor.invested)}</strong></div>
-            <div className="detail-summary-card"><span>Returned</span><strong>{formatMoney(selectedInvestor.returned)}</strong></div>
-            <div className="detail-summary-card pending-summary"><span>Returnable</span><strong>{formatMoney(selectedInvestor.returnable)}</strong></div>
-          </section>
+          <div className="detail-summary-grid" aria-label="Investor balances">
+            <div className="detail-summary-card"><span>Total investment</span><strong>{formatMoney(selectedSummary.invested)}</strong></div>
+            <div className="detail-summary-card"><span>Available balance</span><strong>{formatMoney(selectedSummary.available)}</strong></div>
+            <div className="detail-summary-card"><span>Allocated balance</span><strong>{formatMoney(selectedSummary.allocated)}</strong></div>
+            <div className="detail-summary-card pending-summary"><span>Returned</span><strong>{formatMoney(selectedSummary.returned)}</strong></div>
+          </div>
 
           <section className="panel client-tabs-panel">
-            <div className="client-tab-list" role="tablist" aria-label="Investor information">
-              {["Overview", "Transactions"].map((tab) => (
-                <button
-                  key={tab}
-                  className={`client-tab ${activeTab === tab ? "active" : ""}`}
-                  role="tab"
-                  aria-selected={activeTab === tab}
-                  onClick={() => setActiveTab(tab)}
-                >{tab}{tab === "Transactions" && <span>{selectedInvestor.transactions.length}</span>}</button>
+            <div className="client-tab-list" role="tablist" aria-label="Investor profile sections">
+              {["Overview", "Transactions", "History"].map((tab) => (
+                <button key={tab} className={`client-tab ${activeTab === tab ? "active" : ""}`} role="tab" aria-selected={activeTab === tab} onClick={() => setActiveTab(tab)}>
+                  {tab}{tab === "Transactions" && <span>{selectedSummary.transactions.length}</span>}
+                </button>
               ))}
             </div>
-
             {activeTab === "Overview" ? (
               <div className="client-tab-content">
-                <div className="client-tab-heading"><div><h2>Investment overview</h2><p>Contribution and return summary for this investor.</p></div></div>
+                <div className="client-tab-heading"><div><h2>Investor details</h2><p>Identity references and banking details are stored as masked values in this basic module.</p></div></div>
                 <div className="client-profile-panel">
-                  <div className="client-profile-top"><div><div className="panel-title">{selectedInvestor.name}</div><div className="panel-sub">{selectedInvestor.transactions.length} recorded transaction{selectedInvestor.transactions.length === 1 ? "" : "s"}</div></div></div>
+                  <div className="client-profile-top"><div><div className="panel-title">{selectedSummary.investor.name}</div><div className="panel-sub">{selectedSummary.investor.status} · KYC {selectedSummary.investor.kycStatus}</div></div><span className={`client-status ${selectedSummary.investor.status === "Active" ? "active" : "inactive"}`}>{selectedSummary.investor.status}</span></div>
                   <div className="client-info-grid">
-                    <div className="client-info-item"><span>Total invested</span><strong>{formatMoney(selectedInvestor.invested)}</strong></div>
-                    <div className="client-info-item"><span>Total returned</span><strong>{formatMoney(selectedInvestor.returned)}</strong></div>
-                    <div className="client-info-item"><span>Amount returnable</span><strong>{formatMoney(selectedInvestor.returnable)}</strong></div>
-                    <div className="client-info-item"><span>Latest transaction</span><strong>{formatDate([...selectedInvestor.transactions].sort((a, b) => String(b.transactionDate).localeCompare(String(a.transactionDate)))[0]?.transactionDate)}</strong></div>
+                    <div className="client-info-item"><span>Phone</span><strong>{selectedSummary.investor.phone || "Not provided"}</strong></div>
+                    <div className="client-info-item"><span>Email</span><strong>{selectedSummary.investor.email || "Not provided"}</strong></div>
+                    <div className="client-info-item"><span>Address</span><strong>{selectedSummary.investor.address || "Not provided"}</strong></div>
+                    <div className="client-info-item"><span>ID proof</span><strong>{selectedSummary.investor.idProofType || "Not provided"}{selectedSummary.investor.idProofLast4 ? ` · •••• ${selectedSummary.investor.idProofLast4}` : ""}</strong></div>
+                    <div className="client-info-item"><span>Bank</span><strong>{selectedSummary.investor.bankName || "Not provided"}{selectedSummary.investor.accountLast4 ? ` · •••• ${selectedSummary.investor.accountLast4}` : ""}</strong></div>
+                    <div className="client-info-item"><span>Account holder</span><strong>{selectedSummary.investor.accountHolderName || "Not provided"}</strong></div>
+                    <div className="client-info-item"><span>IFSC</span><strong>{selectedSummary.investor.ifsc || "Not provided"}</strong></div>
+                    <div className="client-info-item"><span>Agreement details</span><strong>{selectedSummary.investor.agreementDetails || "Not provided"}</strong></div>
                   </div>
                 </div>
               </div>
+            ) : activeTab === "Transactions" ? (
+              <div className="client-tab-content">
+                <div className="client-tab-heading"><div><h2>Investment history</h2><p>Financial transactions are retained as an append-only history.</p></div><button className="primary" type="button" onClick={openTransaction} disabled={selectedSummary.investor.status !== "Active"}><span className="plus">+</span>Record transaction</button></div>
+                {renderTransactions(selectedSummary.transactions)}
+              </div>
             ) : (
               <div className="client-tab-content">
-                <div className="client-tab-heading"><div><h2>Transactions</h2><p>Investments and returns recorded for {selectedInvestor.name}.</p></div><button className="primary" type="button" onClick={openAdd}><span className="plus">+</span>Record transaction</button></div>
-                <InvestorTransactionsTable records={selectedInvestor.transactions} eventNames={eventNames} onEdit={openEdit} onDelete={remove} />
+                <div className="client-tab-heading"><div><h2>Profile history</h2><p>Investor profile changes are logged for review.</p></div></div>
+                {auditRows.length ? <div className="payment-table-wrap"><table className="payment-table"><thead><tr><th>When</th><th>Action</th><th>Changed fields</th></tr></thead><tbody>{auditRows.map((row) => {
+                  const oldValues = row.old_values || {};
+                  const newValues = row.new_values || {};
+                  const changedFields = row.action === "CREATED"
+                    ? Object.keys(newValues).filter((key) => !["id", "owner_id", "created_at", "updated_at", "name"].includes(key))
+                    : Object.keys(newValues).filter((key) => oldValues[key] !== newValues[key]);
+                  return <tr key={row.id}><td>{new Date(row.changed_at).toLocaleString("en-IN")}</td><td>{row.action}</td><td>{row.action === "CREATED" ? "Profile created" : changedFields.join(", ") || "No visible fields changed"}</td></tr>;
+                })}</tbody></table></div> : <div className="empty detail-empty">No profile changes recorded.</div>}
               </div>
             )}
           </section>
@@ -188,75 +256,76 @@ export default function InvestorsPage({ events, investorTransactions, onSaveInve
       ) : (
         <>
           <section className="welcome clients-welcome">
-            <div><div className="eyebrow">Finance workspace</div><h1>Investors</h1><p>Track investor contributions, returns, and outstanding balances.</p></div>
-            <button className="primary" type="button" onClick={openAdd}><span className="plus">+</span>Record transaction</button>
+            <div><div className="eyebrow">Investor management</div><h1>Investors</h1><p>Create investor profiles and keep contribution history linked to each one.</p></div>
+            <button className="primary" type="button" onClick={openCreateProfile}><span className="plus">+</span>Add investor</button>
           </section>
           <div className="client-summary-row">
             <div className="client-summary"><span>Investors</span><strong>{investors.length}</strong></div>
-            <div className="client-summary"><span>Total investment</span><strong>{formatMoney(totalInvested)}</strong></div>
-            <div className="client-summary"><span>Returned</span><strong>{formatMoney(totalReturned)}</strong></div>
-            <div className="client-summary"><span>Returnable</span><strong>{formatMoney(Math.max(totalInvested - totalReturned, 0))}</strong></div>
+            <div className="client-summary"><span>Total investment</span><strong>{formatMoney(totals.invested)}</strong></div>
+            <div className="client-summary"><span>Available balance</span><strong>{formatMoney(totals.available)}</strong></div>
+            <div className="client-summary"><span>Returned</span><strong>{formatMoney(totals.returned)}</strong></div>
           </div>
           <section className="panel clients-panel">
             <div className="panel-head clients-head">
-              <div><div className="panel-title">Investor directory</div><div className="panel-sub">{filteredInvestors.length} investor{filteredInvestors.length === 1 ? "" : "s"}</div></div>
-              <label className="search"><span className="sr-only">Search investors</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search investors" /></label>
+              <div><div className="panel-title">Investor directory</div><div className="panel-sub">{filtered.length} investor{filtered.length === 1 ? "" : "s"}</div></div>
+              <label className="search"><span className="sr-only">Search investors</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search investor, ID, email" /></label>
             </div>
-            {filteredInvestors.length ? (
-              <div className="payment-table-wrap"><table className="payment-table investor-table">
-                <thead><tr><th>Investor</th><th>Transactions</th><th>Invested</th><th>Returned</th><th>Returnable</th><th>Open</th></tr></thead>
-                <tbody>{filteredInvestors.map((investor) => (
-                  <tr key={investor.key}>
-                    <td><button type="button" className="client-name-link" onClick={() => selectInvestor(investor)}>{investor.name}</button></td>
-                    <td>{investor.transactions.length}</td>
-                    <td className="payment-amount">{formatMoney(investor.invested)}</td>
-                    <td>{formatMoney(investor.returned)}</td>
-                    <td>{formatMoney(investor.returnable)}</td>
-                    <td><button type="button" className="client-action" onClick={() => selectInvestor(investor)}>Overview →</button></td>
-                  </tr>
-                ))}</tbody>
-              </table></div>
-            ) : <div className="empty client-empty">{investors.length ? "No investors match your search." : "No investor transactions yet. Record an investment to create the first investor profile."}</div>}
+            {filtered.length ? <div className="payment-table-wrap"><table className="payment-table">
+              <thead><tr><th>Investor ID</th><th>Name</th><th>Status / KYC</th><th>Invested</th><th>Available</th><th>Open</th></tr></thead>
+              <tbody>{filtered.map(({ investor, invested, available }) => (
+                <tr key={investor.id}>
+                  <td>{investor.investorCode}</td><td><button className="client-name-link" type="button" onClick={() => selectInvestor(investor)}>{investor.name}</button></td>
+                  <td>{investor.status} · {investor.kycStatus}</td><td className="payment-amount">{formatMoney(invested)}</td><td>{formatMoney(available)}</td>
+                  <td><button className="client-action" type="button" onClick={() => selectInvestor(investor)}>Overview →</button></td>
+                </tr>
+              ))}</tbody>
+            </table></div> : <div className="empty client-empty">{investors.length ? "No investors match your search." : "No investor profiles yet. Add an investor to get started."}</div>}
           </section>
         </>
       )}
 
-      {showModal && (
+      {modalType === "profile" && (
         <div className="overlay" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && closeModal()}>
-          <form className="modal wide-modal" onSubmit={submit} aria-labelledby="investor-record-title">
-            <div className="modal-head"><div><h2 id="investor-record-title">{editing ? "Edit" : "Record"} investor transaction</h2><p className="modal-subtitle">Returnable balance is calculated per investor.</p></div><button className="close" type="button" onClick={closeModal} aria-label="Close">×</button></div>
+          <form className="modal wide-modal" onSubmit={submitProfile} aria-labelledby="investor-profile-form-title">
+            <div className="modal-head"><div><h2 id="investor-profile-form-title">{editingInvestor ? "Edit investor profile" : "Add investor"}</h2><p className="modal-subtitle">Use only the last four characters of ID proof and bank account references.</p></div><button className="close" type="button" onClick={closeModal} aria-label="Close">×</button></div>
             <div className="form-grid">
-              <div className="field"><label htmlFor="investor-record-name">Investor name *</label><input className="control" id="investor-record-name" value={form.investorName || ""} onChange={update("investorName")} required /></div>
-              <div className="field"><label htmlFor="investor-record-type">Transaction type *</label><select className="control" id="investor-record-type" value={form.transactionType || "Investment"} onChange={update("transactionType")}><option>Investment</option><option>Return</option></select></div>
-              <div className="field"><label htmlFor="investor-record-amount">Amount (₹) *</label><input className="control" id="investor-record-amount" type="number" min="0.01" step="0.01" value={form.amount || ""} onChange={update("amount")} required /></div>
-              <div className="field"><label htmlFor="investor-record-date">Date *</label><input className="control" id="investor-record-date" type="date" value={form.transactionDate || today()} onChange={update("transactionDate")} required /></div>
-              <div className="field"><label htmlFor="investor-record-event">Event (optional)</label><select className="control" id="investor-record-event" value={form.eventId || ""} onChange={update("eventId")}><option value="">General / no event</option>{events.map((event) => <option key={event.id} value={event.id}>{event.name}</option>)}</select></div>
-              <div className="field full"><label htmlFor="investor-record-notes">Notes</label><textarea className="control quotation-textarea" id="investor-record-notes" value={form.notes || ""} onChange={update("notes")} /></div>
+              <div className="field"><label htmlFor="investor-profile-name">Full name *</label><input className="control" id="investor-profile-name" value={profileForm.name} onChange={updateProfile("name")} required /></div>
+              <div className="field"><label htmlFor="investor-profile-phone">Phone</label><input className="control" id="investor-profile-phone" value={profileForm.phone} onChange={updateProfile("phone")} /></div>
+              <div className="field"><label htmlFor="investor-profile-email">Email</label><input className="control" id="investor-profile-email" type="email" value={profileForm.email} onChange={updateProfile("email")} /></div>
+              <div className="field"><label htmlFor="investor-profile-status">Status</label><select className="control" id="investor-profile-status" value={profileForm.status} onChange={updateProfile("status")}>{["Active", "Inactive", "Pending Withdrawal", "Closed"].map((value) => <option key={value}>{value}</option>)}</select></div>
+              <div className="field"><label htmlFor="investor-profile-kyc">KYC status</label><select className="control" id="investor-profile-kyc" value={profileForm.kycStatus} onChange={updateProfile("kycStatus")}>{["Pending", "Under Review", "Verified", "Rejected"].map((value) => <option key={value}>{value}</option>)}</select></div>
+              <div className="field full"><label htmlFor="investor-profile-address">Address</label><textarea className="control quotation-textarea" id="investor-profile-address" value={profileForm.address} onChange={updateProfile("address")} /></div>
+              <div className="field"><label htmlFor="investor-profile-id-type">ID proof type</label><select className="control" id="investor-profile-id-type" value={profileForm.idProofType} onChange={updateProfile("idProofType")}><option value="">Select</option><option>PAN</option><option>Aadhaar</option><option>Passport</option><option>Driving Licence</option><option>Other</option></select></div>
+              <div className="field"><label htmlFor="investor-profile-id-last4">ID proof last 4 characters</label><input className="control" id="investor-profile-id-last4" maxLength={4} value={profileForm.idProofLast4} onChange={updateProfile("idProofLast4")} /></div>
+              <div className="field"><label htmlFor="investor-profile-bank-name">Bank name</label><input className="control" id="investor-profile-bank-name" value={profileForm.bankName} onChange={updateProfile("bankName")} /></div>
+              <div className="field"><label htmlFor="investor-profile-account-holder">Account holder name</label><input className="control" id="investor-profile-account-holder" value={profileForm.accountHolderName} onChange={updateProfile("accountHolderName")} /></div>
+              <div className="field"><label htmlFor="investor-profile-ifsc">IFSC</label><input className="control" id="investor-profile-ifsc" maxLength={11} value={profileForm.ifsc} onChange={updateProfile("ifsc")} /></div>
+              <div className="field"><label htmlFor="investor-profile-account-last4">Bank account last 4 digits</label><input className="control" id="investor-profile-account-last4" maxLength={4} value={profileForm.accountLast4} onChange={updateProfile("accountLast4")} /></div>
+              <div className="field full"><label htmlFor="investor-profile-agreement">Agreement details</label><textarea className="control quotation-textarea" id="investor-profile-agreement" value={profileForm.agreementDetails} onChange={updateProfile("agreementDetails")} /></div>
             </div>
-            {error && <div className="auth-alert" role="alert">{error}</div>}
+            {profileError && <div className="auth-alert" role="alert">{profileError}</div>}
+            <div className="modal-actions"><button className="secondary" type="button" onClick={closeModal}>Cancel</button><button className="primary" type="submit">Save profile</button></div>
+          </form>
+        </div>
+      )}
+
+      {modalType === "transaction" && (
+        <div className="overlay" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && closeModal()}>
+          <form className="modal wide-modal" onSubmit={submitTransaction} aria-labelledby="investor-transaction-form-title">
+            <div className="modal-head"><div><h2 id="investor-transaction-form-title">Record investor transaction</h2><p className="modal-subtitle">Every investment/top-up must be at least ₹1,00,000. Transactions are retained in history.</p></div><button className="close" type="button" onClick={closeModal} aria-label="Close">×</button></div>
+            {!selectedSummary && <div className="field"><label htmlFor="investor-transaction-investor">Investor *</label><select className="control" id="investor-transaction-investor" value={transactionForm.investorId || ""} onChange={updateTransaction("investorId")} required><option value="">Select investor</option>{investors.filter((item) => item.status === "Active").map((item) => <option key={item.id} value={item.id}>{item.investorCode} · {item.name}</option>)}</select></div>}
+            <div className="form-grid">
+              <div className="field"><label htmlFor="investor-transaction-type">Transaction type *</label><select className="control" id="investor-transaction-type" value={transactionForm.transactionType || "Investment"} onChange={updateTransaction("transactionType")}><option>Investment</option><option>Top-up</option><option>Return</option></select></div>
+              <div className="field"><label htmlFor="investor-transaction-amount">Amount (₹) *</label><input className="control" id="investor-transaction-amount" type="number" min={transactionForm.transactionType === "Return" ? "0.01" : "100000"} step="0.01" value={transactionForm.amount || ""} onChange={updateTransaction("amount")} required /></div>
+              <div className="field"><label htmlFor="investor-transaction-date">Date *</label><input className="control" id="investor-transaction-date" type="date" value={transactionForm.transactionDate || today()} onChange={updateTransaction("transactionDate")} required /></div>
+              <div className="field"><label htmlFor="investor-transaction-event">Event (optional)</label><select className="control" id="investor-transaction-event" value={transactionForm.eventId || ""} onChange={updateTransaction("eventId")}><option value="">General / no event</option>{events.map((event) => <option key={event.id} value={event.id}>{event.name}</option>)}</select></div>
+              <div className="field full"><label htmlFor="investor-transaction-notes">Notes</label><textarea className="control quotation-textarea" id="investor-transaction-notes" value={transactionForm.notes || ""} onChange={updateTransaction("notes")} /></div>
+            </div>
+            {transactionError && <div className="auth-alert" role="alert">{transactionError}</div>}
             <div className="modal-actions"><button className="secondary" type="button" onClick={closeModal}>Cancel</button><button className="primary" type="submit">Save transaction</button></div>
           </form>
         </div>
       )}
     </section>
   );
-}
-
-function InvestorTransactionsTable({ records, eventNames, onEdit, onDelete }) {
-  const sorted = [...records].sort((a, b) => String(b.transactionDate || "").localeCompare(String(a.transactionDate || "")));
-  return sorted.length ? (
-    <div className="payment-table-wrap"><table className="payment-table">
-      <thead><tr><th>Date</th><th>Type</th><th>Event</th><th>Notes</th><th>Amount</th><th>Actions</th></tr></thead>
-      <tbody>{sorted.map((record) => (
-        <tr key={record.id}>
-          <td>{formatDate(record.transactionDate)}</td>
-          <td><span className={`quotation-status ${record.transactionType === "Return" ? "status-rejected" : "status-confirmed"}`}>{record.transactionType}</span></td>
-          <td>{eventNames.get(String(record.eventId)) || "General"}</td>
-          <td>{record.notes || "—"}</td>
-          <td className="payment-amount">{formatMoney(record.amount)}</td>
-          <td><button className="client-action" type="button" onClick={() => onEdit(record)}>Edit</button> <button className="client-action danger-action" type="button" onClick={() => onDelete(record)}>Delete</button></td>
-        </tr>
-      ))}</tbody>
-    </table></div>
-  ) : <div className="empty detail-empty">No transactions recorded yet.</div>;
 }
