@@ -41,7 +41,7 @@ export default function FinanceRecordsPage({
     for (const item of investorTransactions) {
       const key = item.investorName.trim().toLowerCase();
       const group = groups.get(key) || { invested: 0, returned: 0 };
-      if (item.transactionType === "Investment") group.invested += Number(item.amount || 0);
+      if (item.transactionType === "Investment" || item.transactionType === "Top-up") group.invested += Number(item.amount || 0);
       if (item.transactionType === "Return") group.returned += Number(item.amount || 0);
       groups.set(key, group);
     }
