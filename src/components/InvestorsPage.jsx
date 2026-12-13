@@ -316,7 +316,7 @@ export default function InvestorsPage({ investors, events, investorTransactions,
                   </div>
                 </div>
                 <div className="client-tab-heading investor-allocation-heading">
-                  <div><h2>Event allocations</h2><p>Agreed percentage of each event total, with the calculated amount reserved from available balance.</p></div>
+                  <div><h2>Event allocations</h2><p>Event-wise investor amounts and agreed return rates, with the expected return shown for each event.</p></div>
                   <button className="primary" type="button" disabled={selectedSummary.investor.status !== "Active"} onClick={() => openAllocation()}><span className="plus">+</span>Allocate to event</button>
                 </div>
                 {selectedSummary.allocations.length ? (
