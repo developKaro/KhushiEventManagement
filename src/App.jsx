@@ -8,6 +8,7 @@ import EventOverviewPage from "./components/EventOverviewPage.jsx";
 import FinanceRecordsPage from "./components/FinanceRecordsPage.jsx";
 import InvestorsPage from "./components/InvestorsPage.jsx";
 import EventsPage from "./components/EventsPage.jsx";
+import VendorsPage from "./components/VendorsPage.jsx";
 import PasswordRecoveryPage from "./components/PasswordRecoveryPage.jsx";
 import PriorityTasks from "./components/PriorityTasks.jsx";
 import Sidebar from "./components/Sidebar.jsx";
@@ -202,6 +203,31 @@ export default function App() {
       setEventVendors((current) => current.filter((item) => String(item.id) !== String(link.id)));
       notify("Vendor removed from event");
     } catch (error) { notify(error.message || "Could not remove vendor from event"); }
+  };
+
+  const saveVendor = async (data) => {
+    try {
+      const saved = data.id
+        ? await models.vendors.update(data.id, data)
+        : await models.vendors.create(data);
+      setVendors((current) => data.id
+        ? current.map((item) => String(item.id) === String(saved.id) ? saved : item)
+        : [...current, saved]);
+      notify(data.id ? "Vendor updated" : "Vendor added");
+      return saved;
+    } catch (error) { notify(error.message || "Could not save vendor"); }
+  };
+
+  const deleteVendor = async (vendor) => {
+    if (eventVendors.some((link) => String(link.vendorId) === String(vendor.id))) {
+      notify("Remove this vendor from its events before deleting it.");
+      return;
+    }
+    try {
+      await models.vendors.remove(vendor.id);
+      setVendors((current) => current.filter((item) => String(item.id) !== String(vendor.id)));
+      notify("Vendor deleted");
+    } catch (error) { notify(error.message || "Could not delete vendor"); }
   };
 
   const deleteEvent = async (data) => {
@@ -450,10 +476,13 @@ export default function App() {
               onCreateEvent={() => { setEditingEvent(null); setModalOpen(true); }}
             />
           ) : activePage === "Vendors" ? (
-            <section className="client-details-page vendor-directory-page">
-              <section className="welcome clients-welcome"><div><div className="eyebrow">Partner workspace</div><h1>Vendors</h1><p>Review the event service providers in your workspace.</p></div></section>
-              <VendorList vendors={vendors} showAll />
-            </section>
+            <VendorsPage
+              vendors={vendors}
+              events={events}
+              eventVendors={eventVendors}
+              onSave={saveVendor}
+              onDelete={deleteVendor}
+            />
           ) : activePage === "Investors" ? (
             <InvestorsPage
               investors={investors}
