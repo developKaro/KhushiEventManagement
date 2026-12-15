@@ -25,7 +25,7 @@ export default function EventOverviewPage({ event, client, payments, quotations,
         <button className="secondary back-to-clients" type="button" onClick={onBack}>← Back to events</button>
         <div className="client-details-title-row">
           <div><div className="eyebrow">Event overview</div><h1>{event.name}</h1></div>
-          <div className="investor-page-actions"><button className="secondary" type="button" onClick={onEdit}>Edit event</button><span className={`event-status-badge ${(event.status || "Planning").toLowerCase().replaceAll(" ", "-")}`}>{event.status || "Planning"}</span></div>
+          <div className="top-actions"><button className="secondary" type="button" onClick={onEdit}>Edit event</button><span className={`event-status-badge ${(event.status || "Planning").toLowerCase().replaceAll(" ", "-")}`}>{event.status || "Planning"}</span></div>
         </div>
       </div>
 
