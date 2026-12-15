@@ -198,6 +198,10 @@ export default function App() {
   };
 
   const removeEventVendor = async (link) => {
+    if (expenses.some((expense) => String(expense.eventVendorId) === String(link.id))) {
+      notify("This vendor has payment records. Keep the assignment to preserve its event expense history.");
+      return;
+    }
     try {
       await models.eventVendors.remove(link.id);
       setEventVendors((current) => current.filter((item) => String(item.id) !== String(link.id)));
@@ -461,6 +465,7 @@ export default function App() {
               vendors={vendors}
               eventVendors={eventVendors.filter((link) => String(link.eventId) === String(eventForOverview.id))}
               onAddVendorToEvent={addVendorToEvent}
+              onRecordVendorPayment={(data) => saveExpense(data)}
               onRemoveEventVendor={removeEventVendor}
               onBack={() => setSelectedEventId(null)}
               onEdit={() => { setEditingEvent(eventForOverview); setModalOpen(true); }}
