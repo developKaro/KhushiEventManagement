@@ -67,12 +67,14 @@ export function createInvestorModel(supabase) {
         ]);
         const invested = rows.filter((row) => row.transaction_type === "Investment" || row.transaction_type === "Top-up")
           .reduce((sum, row) => sum + Number(row.amount || 0), 0);
+        const principalAdjustments = rows.filter((row) => row.transaction_type === "Principal Adjustment")
+          .reduce((sum, row) => sum + Number(row.amount || 0), 0);
         const returned = rows.filter((row) => row.transaction_type === "Return")
           .reduce((sum, row) => sum + Number(row.amount || 0), 0);
         const principalWithdrawn = withdrawals.reduce((sum, row) => sum + Number(row.principal_component || 0), 0);
         const interestWithdrawn = withdrawals.reduce((sum, row) => sum + Number(row.interest_component || 0), 0);
         const interestEarned = settlements.reduce((sum, row) => sum + Number(row.interest_earned || 0), 0);
-        if (invested - returned - principalWithdrawn > 0.01 || interestEarned - interestWithdrawn > 0.01) {
+        if (invested + principalAdjustments - returned - principalWithdrawn > 0.01 || interestEarned - interestWithdrawn > 0.01) {
           throw new Error("An investor with outstanding principal or earned interest cannot be closed.");
         }
       }
