@@ -5,7 +5,7 @@ const formatDate = (value) => value
   ? new Date(`${value}T12:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })
   : "Date not set";
 
-export default function EventOverviewPage({ event, client, payments, quotations, onBack }) {
+export default function EventOverviewPage({ event, client, payments, quotations, onBack, onEdit }) {
   const [activeTab, setActiveTab] = useState("Overview");
   const totalCost = Number(event.budget) || 0;
   const totalPaid = payments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
@@ -25,7 +25,7 @@ export default function EventOverviewPage({ event, client, payments, quotations,
         <button className="secondary back-to-clients" type="button" onClick={onBack}>← Back to events</button>
         <div className="client-details-title-row">
           <div><div className="eyebrow">Event overview</div><h1>{event.name}</h1></div>
-          <span className={`event-status-badge ${(event.status || "Planning").toLowerCase().replaceAll(" ", "-")}`}>{event.status || "Planning"}</span>
+          <div className="investor-page-actions"><button className="secondary" type="button" onClick={onEdit}>Edit event</button><span className={`event-status-badge ${(event.status || "Planning").toLowerCase().replaceAll(" ", "-")}`}>{event.status || "Planning"}</span></div>
         </div>
       </div>
 
