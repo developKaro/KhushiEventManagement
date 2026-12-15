@@ -20,7 +20,7 @@ const emptyTransaction = (investorId, investorName) => ({
   transactionDate: today(), eventId: "", notes: "",
 });
 
-export default function InvestorsPage({ investors, events, investorTransactions, investorEventAllocations, onSaveInvestor, onLoadAudit, onSaveInvestorTransaction, onSaveInvestorEventAllocation }) {
+export default function InvestorsPage({ investors, events, investorTransactions, investorEventAllocations, investorEventSettlements, investorWithdrawals, onSaveInvestor, onLoadAudit, onSaveInvestorTransaction, onSaveInvestorEventAllocation, onSaveInvestorWithdrawal }) {
   const [query, setQuery] = useState("");
   const [selectedInvestorId, setSelectedInvestorId] = useState(null);
   const [activeTab, setActiveTab] = useState("Overview");
@@ -30,9 +30,11 @@ export default function InvestorsPage({ investors, events, investorTransactions,
   const [transactionForm, setTransactionForm] = useState({});
   const [editingAllocation, setEditingAllocation] = useState(null);
   const [allocationForm, setAllocationForm] = useState({});
+  const [withdrawalForm, setWithdrawalForm] = useState({});
   const [profileError, setProfileError] = useState("");
   const [transactionError, setTransactionError] = useState("");
   const [allocationError, setAllocationError] = useState("");
+  const [withdrawalError, setWithdrawalError] = useState("");
   const [auditRows, setAuditRows] = useState([]);
 
   const transactionsByInvestor = useMemo(() => {
@@ -47,6 +49,11 @@ export default function InvestorsPage({ investors, events, investorTransactions,
     return grouped;
   }, [investorTransactions]);
 
+  const settlementsByAllocation = useMemo(
+    () => new Map(investorEventSettlements.map((item) => [String(item.allocationId), item])),
+    [investorEventSettlements],
+  );
+
   const summaries = useMemo(() => investors.map((investor) => {
     const transactions = transactionsByInvestor.get(String(investor.id)) || [];
     const invested = transactions
@@ -55,10 +62,26 @@ export default function InvestorsPage({ investors, events, investorTransactions,
     const returned = transactions
       .filter((item) => item.transactionType === "Return")
       .reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-    const allocations = investorEventAllocations.filter((item) => String(item.investorId) === String(investor.id));
-    const allocated = allocations.reduce((sum, item) => sum + (Number(item.allocatedAmount) || 0), 0);
-    return { investor, transactions, invested, returned, available: Math.max(invested - returned - allocated, 0), allocated, allocations };
-  }), [investors, transactionsByInvestor, investorEventAllocations]);
+    const allocations = investorEventAllocations
+      .filter((item) => String(item.investorId) === String(investor.id))
+      .map((item) => ({ ...item, settlement: settlementsByAllocation.get(String(item.id)) || null }));
+    const allocated = allocations
+      .filter((item) => !item.settlement)
+      .reduce((sum, item) => sum + (Number(item.allocatedAmount) || 0), 0);
+    const withdrawals = investorWithdrawals.filter((item) => String(item.investorId) === String(investor.id));
+    const principalWithdrawn = withdrawals.reduce((sum, item) => sum + (Number(item.principalComponent) || 0), 0);
+    const interestEarned = investorEventSettlements
+      .filter((item) => String(item.investorId) === String(investor.id))
+      .reduce((sum, item) => sum + (Number(item.interestEarned) || 0), 0);
+    const interestWithdrawn = withdrawals.reduce((sum, item) => sum + (Number(item.interestComponent) || 0), 0);
+    const available = Math.max(invested - returned - principalWithdrawn - allocated, 0);
+    const interestAvailable = Math.max(interestEarned - interestWithdrawn, 0);
+    return {
+      investor, transactions, invested, returned, allocations, allocated, withdrawals,
+      principalWithdrawn, interestEarned, interestWithdrawn, interestAvailable,
+      available, withdrawableTotal: available + interestAvailable,
+    };
+  }), [investors, transactionsByInvestor, investorEventAllocations, investorEventSettlements, investorWithdrawals]);
 
   const selectedSummary = summaries.find((item) => String(item.investor.id) === String(selectedInvestorId)) || null;
   const filtered = summaries.filter(({ investor }) => (
@@ -72,7 +95,9 @@ export default function InvestorsPage({ investors, events, investorTransactions,
     invested: result.invested + item.invested,
     returned: result.returned + item.returned,
     available: result.available + item.available,
-  }), { invested: 0, returned: 0, available: 0 });
+    interestEarned: result.interestEarned + item.interestEarned,
+    withdrawable: result.withdrawable + item.withdrawableTotal,
+  }), { invested: 0, returned: 0, available: 0, interestEarned: 0, withdrawable: 0 });
 
   const openCreateProfile = () => {
     setEditingInvestor(null);
@@ -124,12 +149,24 @@ export default function InvestorsPage({ investors, events, investorTransactions,
     setModalType("transaction");
   };
 
+  const openWithdrawal = () => {
+    setWithdrawalForm({
+      investorId: selectedSummary?.investor.id || "",
+      amount: selectedSummary?.withdrawableTotal ? String(selectedSummary.withdrawableTotal) : "",
+      withdrawalDate: today(),
+      notes: "",
+    });
+    setWithdrawalError("");
+    setModalType("withdrawal");
+  };
+
   const closeModal = () => {
     setModalType(null);
     setEditingInvestor(null);
     setProfileError("");
     setTransactionError("");
     setAllocationError("");
+    setWithdrawalError("");
     setEditingAllocation(null);
   };
 
@@ -141,6 +178,7 @@ export default function InvestorsPage({ investors, events, investorTransactions,
 
   const updateProfile = (field) => (event) => setProfileForm((current) => ({ ...current, [field]: event.target.value }));
   const updateTransaction = (field) => (event) => setTransactionForm((current) => ({ ...current, [field]: event.target.value }));
+  const updateWithdrawal = (field) => (event) => setWithdrawalForm((current) => ({ ...current, [field]: event.target.value }));
   const updateAllocation = (field) => (event) => {
     const value = event.target.value;
     setAllocationForm((current) => {
@@ -250,6 +288,33 @@ export default function InvestorsPage({ investors, events, investorTransactions,
     if (saved) closeModal();
   };
 
+  const submitWithdrawal = async (event) => {
+    event.preventDefault();
+    setWithdrawalError("");
+    const amount = Number(withdrawalForm.amount);
+    if (!Number.isFinite(amount) || amount <= 0) {
+      setWithdrawalError("Enter a withdrawal amount greater than zero.");
+      return;
+    }
+    if (amount > (selectedSummary?.withdrawableTotal || 0)) {
+      setWithdrawalError(`Withdrawal cannot exceed the total withdrawable amount of ${formatMoney(selectedSummary?.withdrawableTotal || 0)}.`);
+      return;
+    }
+    const saved = await onSaveInvestorWithdrawal({ ...withdrawalForm, amount });
+    if (saved) closeModal();
+  };
+
+  const renderWithdrawals = (records) => records.length ? (
+    <div className="payment-table-wrap">
+      <table className="payment-table">
+        <thead><tr><th>Date</th><th>Total paid</th><th>Interest component</th><th>Principal component</th><th>Notes</th></tr></thead>
+        <tbody>{[...records].sort((a, b) => String(b.withdrawalDate || "").localeCompare(String(a.withdrawalDate || ""))).map((item) => (
+          <tr key={item.id}><td>{moneyDate(item.withdrawalDate)}</td><td className="payment-amount">{formatMoney(item.amount)}</td><td>{formatMoney(item.interestComponent)}</td><td>{formatMoney(item.principalComponent)}</td><td>{item.notes || "—"}</td></tr>
+        ))}</tbody>
+      </table>
+    </div>
+  ) : <div className="empty detail-empty">No withdrawals recorded.</div>;
+
   const renderTransactions = (records) => {
     const sorted = [...records].sort((a, b) => String(b.transactionDate || "").localeCompare(String(a.transactionDate || "")));
     return sorted.length ? (
@@ -280,22 +345,24 @@ export default function InvestorsPage({ investors, events, investorTransactions,
               <div><div className="eyebrow">Investor profile · {selectedSummary.investor.investorCode}</div><h1>{selectedSummary.investor.name}</h1></div>
               <div className="investor-page-actions">
                 <button className="secondary" type="button" onClick={openEditProfile}>Edit profile</button>
-                <button className="secondary" type="button" disabled={selectedSummary.investor.status !== "Active"} onClick={() => openAllocation()}><span className="plus">+</span>Allocate to event</button><button className="primary" type="button" onClick={openTransaction}><span className="plus">+</span>Record transaction</button>
+                <button className="secondary" type="button" disabled={selectedSummary.investor.status !== "Active"} onClick={() => openAllocation()}><span className="plus">+</span>Allocate to event</button><button className="secondary" type="button" disabled={selectedSummary.withdrawableTotal <= 0} onClick={openWithdrawal}><span className="plus">+</span>Record withdrawal</button><button className="primary" type="button" onClick={openTransaction}><span className="plus">+</span>Record transaction</button>
               </div>
             </div>
           </div>
           <div className="detail-summary-grid" aria-label="Investor balances">
-            <div className="detail-summary-card"><span>Total investment</span><strong>{formatMoney(selectedSummary.invested)}</strong></div>
-            <div className="detail-summary-card"><span>Available balance</span><strong>{formatMoney(selectedSummary.available)}</strong></div>
-            <div className="detail-summary-card"><span>Allocated balance</span><strong>{formatMoney(selectedSummary.allocated)}</strong></div>
-            <div className="detail-summary-card pending-summary"><span>Returned</span><strong>{formatMoney(selectedSummary.returned)}</strong></div>
+            <div className="detail-summary-card"><span>Principal invested</span><strong>{formatMoney(selectedSummary.invested)}</strong></div>
+            <div className="detail-summary-card"><span>Available principal</span><strong>{formatMoney(selectedSummary.available)}</strong></div>
+            <div className="detail-summary-card"><span>Allocated to active events</span><strong>{formatMoney(selectedSummary.allocated)}</strong></div>
+            <div className="detail-summary-card"><span>Interest earned</span><strong>{formatMoney(selectedSummary.interestEarned)}</strong></div>
+            <div className="detail-summary-card"><span>Interest available</span><strong>{formatMoney(selectedSummary.interestAvailable)}</strong></div>
+            <div className="detail-summary-card pending-summary"><span>Total withdrawable</span><strong>{formatMoney(selectedSummary.withdrawableTotal)}</strong></div>
           </div>
 
           <section className="panel client-tabs-panel">
             <div className="client-tab-list" role="tablist" aria-label="Investor profile sections">
-              {["Overview", "Transactions", "History"].map((tab) => (
+              {["Overview", "Transactions", "Withdrawals", "History"].map((tab) => (
                 <button key={tab} className={`client-tab ${activeTab === tab ? "active" : ""}`} role="tab" aria-selected={activeTab === tab} onClick={() => setActiveTab(tab)}>
-                  {tab}{tab === "Transactions" && <span>{selectedSummary.transactions.length}</span>}
+                  {tab}{tab === "Transactions" && <span>{selectedSummary.transactions.length}</span>}{tab === "Withdrawals" && <span>{selectedSummary.withdrawals.length}</span>}
                 </button>
               ))}
             </div>
@@ -341,8 +408,13 @@ export default function InvestorsPage({ investors, events, investorTransactions,
               </div>
             ) : activeTab === "Transactions" ? (
               <div className="client-tab-content">
-                <div className="client-tab-heading"><div><h2>Investment history</h2><p>Financial transactions are retained as an append-only history.</p></div><button className="primary" type="button" onClick={openTransaction}><span className="plus">+</span>Record transaction</button></div>
+                <div className="client-tab-heading"><div><h2>Investment history</h2><p>Contributions and principal returns.</p></div><button className="primary" type="button" onClick={openTransaction}><span className="plus">+</span>Record transaction</button></div>
                 {renderTransactions(selectedSummary.transactions)}
+              </div>
+            ) : activeTab === "Withdrawals" ? (
+              <div className="client-tab-content">
+                <div className="client-tab-heading"><div><h2>Withdrawal history</h2><p>Withdrawals use earned interest first, then available principal.</p></div><button className="primary" type="button" disabled={selectedSummary.withdrawableTotal <= 0} onClick={openWithdrawal}><span className="plus">+</span>Record withdrawal</button></div>
+                {renderWithdrawals(selectedSummary.withdrawals)}
               </div>
             ) : (
               <div className="client-tab-content">
@@ -429,6 +501,24 @@ export default function InvestorsPage({ investors, events, investorTransactions,
             </div>
             {allocationError && <div className="auth-alert" role="alert">{allocationError}</div>}
             <div className="modal-actions"><button className="secondary" type="button" onClick={closeModal}>Cancel</button><button className="primary" type="submit">Save allocation</button></div>
+          </form>
+        </div>
+      )}
+
+      {modalType === "withdrawal" && (
+        <div className="overlay" role="presentation" onMouseDown={(event) => event.target === event.currentTarget && closeModal()}>
+          <form className="modal wide-modal" onSubmit={submitWithdrawal} aria-labelledby="investor-withdrawal-form-title">
+            <div className="modal-head"><div><h2 id="investor-withdrawal-form-title">Record investor withdrawal</h2><p className="modal-subtitle">Withdrawable balance includes available principal and interest earned from completed events.</p></div><button className="close" type="button" onClick={closeModal} aria-label="Close">×</button></div>
+            <div className="form-grid">
+              <div className="field full"><label>Total withdrawable</label><div className="control investor-allocation-preview">{formatMoney(selectedSummary?.withdrawableTotal || 0)}</div></div>
+              <div className="field"><label htmlFor="investor-withdrawal-amount">Withdrawal amount (₹) *</label><input className="control" id="investor-withdrawal-amount" type="number" min="0.01" max={selectedSummary?.withdrawableTotal || undefined} step="0.01" value={withdrawalForm.amount || ""} onChange={updateWithdrawal("amount")} required /></div>
+              <div className="field"><label htmlFor="investor-withdrawal-date">Withdrawal date *</label><input className="control" id="investor-withdrawal-date" type="date" value={withdrawalForm.withdrawalDate || today()} onChange={updateWithdrawal("withdrawalDate")} required /></div>
+              <div className="field"><label>Interest portion (paid first)</label><div className="control investor-allocation-preview">{formatMoney(Math.min(Number(withdrawalForm.amount) || 0, selectedSummary?.interestAvailable || 0))}</div></div>
+              <div className="field"><label>Principal portion</label><div className="control investor-allocation-preview">{formatMoney(Math.max((Number(withdrawalForm.amount) || 0) - (selectedSummary?.interestAvailable || 0), 0))}</div></div>
+              <div className="field full"><label htmlFor="investor-withdrawal-notes">Notes</label><textarea className="control quotation-textarea" id="investor-withdrawal-notes" value={withdrawalForm.notes || ""} onChange={updateWithdrawal("notes")} /></div>
+            </div>
+            {withdrawalError && <div className="auth-alert" role="alert">{withdrawalError}</div>}
+            <div className="modal-actions"><button className="secondary" type="button" onClick={closeModal}>Cancel</button><button className="primary" type="submit">Save withdrawal</button></div>
           </form>
         </div>
       )}
