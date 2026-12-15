@@ -3,6 +3,7 @@ import { cleanText, requireId, run } from "./queryUtils.js";
 const fromRow = (row) => row && ({
   ...row,
   eventId: row.event_id,
+  eventVendorId: row.event_vendor_id,
   expenseDate: row.expense_date,
   createdAt: row.created_at,
   updatedAt: row.updated_at,
@@ -15,6 +16,7 @@ const toRow = (record) => {
   if (!Number.isFinite(amount) || amount <= 0) throw new Error("Expense amount must be greater than zero.");
   return {
     event_id: record.eventId || record.event_id || null,
+    event_vendor_id: record.eventVendorId || record.event_vendor_id || null,
     description,
     category: cleanText(record.category) || "General",
     vendor_name: cleanText(record.vendorName || record.vendor_name) || null,
