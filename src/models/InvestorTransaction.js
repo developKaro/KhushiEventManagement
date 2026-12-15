@@ -1,7 +1,7 @@
 import { cleanText, requireId, run } from "./queryUtils.js";
 
 const CONTRIBUTION_TYPES = ["Investment", "Top-up"];
-const TYPES = [...CONTRIBUTION_TYPES, "Return"];
+const TYPES = [...CONTRIBUTION_TYPES, "Return", "Principal Adjustment"];
 const MINIMUM_CONTRIBUTION = 100000;
 
 const fromRow = (row) => row && ({
@@ -22,6 +22,9 @@ const toRow = (record, investor) => {
   if (!investorId || !investorName) throw new Error("Select an investor profile.");
   if (!TYPES.includes(transactionType)) throw new Error("Select Investment, Top-up, or Return.");
   if (!Number.isFinite(amount) || amount <= 0) throw new Error("Amount must be greater than zero.");
+  if (transactionType === "Principal Adjustment" && !cleanText(record.notes)) {
+    throw new Error("Add a reason for this principal correction.");
+  }
   if (CONTRIBUTION_TYPES.includes(transactionType) && amount < MINIMUM_CONTRIBUTION) {
     throw new Error("Each investment and top-up must be at least ₹1,00,000.");
   }
@@ -75,6 +78,9 @@ export function createInvestorTransactionModel(supabase) {
         const invested = rows
           .filter((item) => CONTRIBUTION_TYPES.includes(item.transaction_type))
           .reduce((sum, item) => sum + Number(item.amount || 0), 0);
+        const principalAdjustments = rows
+          .filter((item) => item.transaction_type === "Principal Adjustment")
+          .reduce((sum, item) => sum + Number(item.amount || 0), 0);
         const returned = rows
           .filter((item) => item.transaction_type === "Return")
           .reduce((sum, item) => sum + Number(item.amount || 0), 0);
@@ -82,7 +88,7 @@ export function createInvestorTransactionModel(supabase) {
           .filter((item) => !settledIds.has(String(item.id)))
           .reduce((sum, item) => sum + Number(item.allocated_amount || 0), 0);
         const principalWithdrawn = withdrawals.reduce((sum, item) => sum + Number(item.principal_component || 0), 0);
-        const available = Math.max(invested - returned - principalWithdrawn - allocated, 0);
+        const available = Math.max(invested + principalAdjustments - returned - principalWithdrawn - allocated, 0);
         if (payload.amount > available) throw new Error(`Principal return exceeds the available balance of ${formatMoney(available)}.`);
       }
 
