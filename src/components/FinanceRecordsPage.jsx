@@ -33,11 +33,12 @@ export default function FinanceRecordsPage({
   const [error, setError] = useState("");
 
   const invested = investorTransactions.filter((item) => (item.transactionType === "Investment" || item.transactionType === "Top-up")).reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  const principalAdjustments = investorTransactions.filter((item) => item.transactionType === "Principal Adjustment").reduce((sum, item) => sum + Number(item.amount || 0), 0);
   const returned = investorTransactions.filter((item) => item.transactionType === "Return").reduce((sum, item) => sum + Number(item.amount || 0), 0);
   const principalWithdrawn = investorWithdrawals.reduce((sum, item) => sum + Number(item.principalComponent || 0), 0);
   const interestEarned = investorEventSettlements.reduce((sum, item) => sum + Number(item.interestEarned || 0), 0);
   const interestWithdrawn = investorWithdrawals.reduce((sum, item) => sum + Number(item.interestComponent || 0), 0);
-  const returnable = Math.max(invested - returned - principalWithdrawn + interestEarned - interestWithdrawn, 0);
+  const returnable = Math.max(invested + principalAdjustments - returned - principalWithdrawn + interestEarned - interestWithdrawn, 0);
   const totalExpenses = expenses.reduce((sum, item) => sum + Number(item.amount || 0), 0);
 
   const eventNames = useMemo(() => new Map(events.map((event) => [String(event.id), event.name])), [events]);
@@ -133,6 +134,7 @@ export default function FinanceRecordsPage({
         <div className="client-summary"><span>Recorded expenses</span><strong>{formatMoney(totalExpenses)}</strong></div>
         <div className="client-summary"><span>Investor principal invested</span><strong>{formatMoney(invested)}</strong></div>
         <div className="client-summary"><span>Principal returned</span><strong>{formatMoney(returned + principalWithdrawn)}</strong></div>
+        <div className="client-summary"><span>Principal corrections</span><strong>{formatMoney(principalAdjustments)}</strong></div>
         <div className="client-summary"><span>Interest earned</span><strong>{formatMoney(interestEarned)}</strong></div>
         <div className="client-summary"><span>Investor balance due</span><strong>{formatMoney(returnable)}</strong></div>
       </div>
@@ -194,8 +196,8 @@ export default function FinanceRecordsPage({
             ) : (
               <div className="form-grid">
                 <div className="field"><label htmlFor="investor-name">Investor *</label><select className="control" id="investor-name" value={form.investorId || ""} onChange={(event) => { const selected = investors.find((investor) => String(investor.id) === String(event.target.value)); setForm((current) => ({ ...current, investorId: event.target.value, investorName: selected?.name || "" })); }} required><option value="">Select investor</option>{investors.map((investor) => <option key={investor.id} value={investor.id}>{investor.investorCode} · {investor.name}</option>)}</select></div>
-                <div className="field"><label htmlFor="investor-transaction-type">Transaction type *</label><select className="control" id="investor-transaction-type" value={form.transactionType || "Investment"} onChange={update("transactionType")}><option>Investment</option><option>Top-up</option><option>Return</option></select></div>
-                <div className="field"><label htmlFor="investor-amount">Amount (₹) *</label><input className="control" id="investor-amount" type="number" min={form.transactionType === "Return" ? "0.01" : "100000"} step="0.01" value={form.amount || ""} onChange={update("amount")} required /></div>
+                <div className="field"><label htmlFor="investor-transaction-type">Transaction type *</label><select className="control" id="investor-transaction-type" value={form.transactionType || "Investment"} onChange={update("transactionType")}><option>Investment</option><option>Top-up</option><option>Return</option><option>Principal Adjustment</option></select></div>
+                <div className="field"><label htmlFor="investor-amount">Amount (₹) *</label><input className="control" id="investor-amount" type="number" min={form.transactionType === "Investment" || form.transactionType === "Top-up" ? "100000" : "0.01"} step="0.01" value={form.amount || ""} onChange={update("amount")} required /></div>
                 <div className="field"><label htmlFor="investor-date">Date *</label><input className="control" id="investor-date" type="date" value={form.transactionDate || today()} onChange={update("transactionDate")} required /></div>
                 <div className="field"><label htmlFor="investor-event">Event (optional)</label><select className="control" id="investor-event" value={form.eventId || ""} onChange={update("eventId")}><option value="">General / no event</option>{events.map((event) => <option key={event.id} value={event.id}>{event.name}</option>)}</select></div>
                 <div className="field full"><label htmlFor="investor-notes">Notes</label><textarea className="control quotation-textarea" id="investor-notes" value={form.notes || ""} onChange={update("notes")} /></div>
