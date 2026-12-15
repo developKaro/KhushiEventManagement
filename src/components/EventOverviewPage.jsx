@@ -20,7 +20,6 @@ export default function EventOverviewPage({ event, client, payments, expenses, q
   const sortedPayments = [...payments].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
   const sortedQuotations = [...quotations].sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
   const vendorById = new Map(vendors.map((vendor) => [String(vendor.id), vendor]));
-  const formatAmount = (value) => Number(value) === 0 ? "₹0" : formatMoney(value);
   const updateVendorForm = (field) => (inputEvent) => setVendorForm((current) => ({ ...current, [field]: inputEvent.target.value }));
   const addVendor = async (submitEvent) => {
     submitEvent.preventDefault();
