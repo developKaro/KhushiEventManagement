@@ -485,6 +485,7 @@ export default function App() {
               vendors={vendors}
               events={events}
               eventVendors={eventVendors}
+              expenses={expenses}
               onSave={saveVendor}
               onDelete={deleteVendor}
             />
