@@ -402,6 +402,7 @@ export default function App() {
               payments={payments}
               currentYear={currentYear}
               onOpenEvent={setSelectedEventId}
+              onEditEvent={(event) => { setEditingEvent(event); setModalOpen(true); }}
               onCreateEvent={() => { setEditingEvent(null); setModalOpen(true); }}
             />
           ) : activePage === "Vendors" ? (
