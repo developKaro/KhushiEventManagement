@@ -412,6 +412,9 @@ export default function App() {
   const investorInvestment = investorTransactions
     .filter((item) => item.transactionType === "Investment" || item.transactionType === "Top-up")
     .reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+  const investorPrincipalAdjustments = investorTransactions
+    .filter((item) => item.transactionType === "Principal Adjustment")
+    .reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
   const investorReturned = investorTransactions
     .filter((item) => item.transactionType === "Return")
     .reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
@@ -422,7 +425,7 @@ export default function App() {
   const investorInterestWithdrawn = investorWithdrawals
     .reduce((sum, item) => sum + (Number(item.interestComponent) || 0), 0);
   const investorReturnable = Math.max(
-    investorInvestment - investorReturned - investorPrincipalWithdrawn + investorInterestEarned - investorInterestWithdrawn,
+    investorInvestment + investorPrincipalAdjustments - investorReturned - investorPrincipalWithdrawn + investorInterestEarned - investorInterestWithdrawn,
     0,
   );
   const currentYearEventIds = new Set(currentYearEvents.map((event) => String(event.id)));
