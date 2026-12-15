@@ -59,6 +59,9 @@ export default function InvestorsPage({ investors, events, investorTransactions,
     const invested = transactions
       .filter((item) => item.transactionType === "Investment" || item.transactionType === "Top-up")
       .reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+    const principalAdjustments = transactions
+      .filter((item) => item.transactionType === "Principal Adjustment")
+      .reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
     const returned = transactions
       .filter((item) => item.transactionType === "Return")
       .reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
@@ -74,11 +77,11 @@ export default function InvestorsPage({ investors, events, investorTransactions,
       .filter((item) => String(item.investorId) === String(investor.id))
       .reduce((sum, item) => sum + (Number(item.interestEarned) || 0), 0);
     const interestWithdrawn = withdrawals.reduce((sum, item) => sum + (Number(item.interestComponent) || 0), 0);
-    const available = Math.max(invested - returned - principalWithdrawn - allocated, 0);
+    const available = Math.max(invested + principalAdjustments - returned - principalWithdrawn - allocated, 0);
     const interestAvailable = Math.max(interestEarned - interestWithdrawn, 0);
     return {
       investor, transactions, invested, returned, allocations, allocated, withdrawals,
-      principalWithdrawn, interestEarned, interestWithdrawn, interestAvailable,
+      principalAdjustments, principalWithdrawn, interestEarned, interestWithdrawn, interestAvailable,
       available, withdrawableTotal: available + interestAvailable,
     };
   }), [investors, transactionsByInvestor, investorEventAllocations, investorEventSettlements, investorWithdrawals]);
@@ -222,6 +225,10 @@ export default function InvestorsPage({ investors, events, investorTransactions,
       setTransactionError("Enter an amount greater than zero.");
       return;
     }
+    if (transactionForm.transactionType === "Principal Adjustment" && !String(transactionForm.notes || "").trim()) {
+      setTransactionError("Add a reason for this principal correction.");
+      return;
+    }
     if ((transactionForm.transactionType === "Investment" || transactionForm.transactionType === "Top-up") && amount < 100000) {
       setTransactionError("Each investment and top-up must be at least ₹1,00,000.");
       return;
@@ -352,6 +359,7 @@ export default function InvestorsPage({ investors, events, investorTransactions,
           <div className="detail-summary-grid" aria-label="Investor balances">
             <div className="detail-summary-card"><span>Principal invested</span><strong>{formatMoney(selectedSummary.invested)}</strong></div>
             <div className="detail-summary-card"><span>Available principal</span><strong>{formatMoney(selectedSummary.available)}</strong></div>
+            <div className="detail-summary-card"><span>Principal corrections</span><strong>{formatMoney(selectedSummary.principalAdjustments)}</strong></div>
             <div className="detail-summary-card"><span>Allocated to active events</span><strong>{formatMoney(selectedSummary.allocated)}</strong></div>
             <div className="detail-summary-card"><span>Interest earned</span><strong>{formatMoney(selectedSummary.interestEarned)}</strong></div>
             <div className="detail-summary-card"><span>Interest available</span><strong>{formatMoney(selectedSummary.interestAvailable)}</strong></div>
@@ -530,8 +538,8 @@ export default function InvestorsPage({ investors, events, investorTransactions,
             <div className="modal-head"><div><h2 id="investor-transaction-form-title">Record investor transaction</h2><p className="modal-subtitle">Every investment/top-up must be at least ₹1,00,000. Transactions are retained in history.</p></div><button className="close" type="button" onClick={closeModal} aria-label="Close">×</button></div>
             {!selectedSummary && <div className="field"><label htmlFor="investor-transaction-investor">Investor *</label><select className="control" id="investor-transaction-investor" value={transactionForm.investorId || ""} onChange={updateTransaction("investorId")} required><option value="">Select investor</option>{investors.filter((item) => item.status === "Active").map((item) => <option key={item.id} value={item.id}>{item.investorCode} · {item.name}</option>)}</select></div>}
             <div className="form-grid">
-              <div className="field"><label htmlFor="investor-transaction-type">Transaction type *</label><select className="control" id="investor-transaction-type" value={transactionForm.transactionType || "Investment"} onChange={updateTransaction("transactionType")}><option>Investment</option><option>Top-up</option><option>Return</option></select></div>
-              <div className="field"><label htmlFor="investor-transaction-amount">Amount (₹) *</label><input className="control" id="investor-transaction-amount" type="number" min={transactionForm.transactionType === "Return" ? "0.01" : "100000"} step="0.01" value={transactionForm.amount || ""} onChange={updateTransaction("amount")} required /></div>
+              <div className="field"><label htmlFor="investor-transaction-type">Transaction type *</label><select className="control" id="investor-transaction-type" value={transactionForm.transactionType || "Investment"} onChange={updateTransaction("transactionType")}><option>Investment</option><option>Top-up</option><option>Return</option><option>Principal Adjustment</option></select></div>
+              <div className="field"><label htmlFor="investor-transaction-amount">Amount (₹) *</label><input className="control" id="investor-transaction-amount" type="number" min={transactionForm.transactionType === "Investment" || transactionForm.transactionType === "Top-up" ? "100000" : "0.01"} step="0.01" value={transactionForm.amount || ""} onChange={updateTransaction("amount")} required /></div>
               <div className="field"><label htmlFor="investor-transaction-date">Date *</label><input className="control" id="investor-transaction-date" type="date" value={transactionForm.transactionDate || today()} onChange={updateTransaction("transactionDate")} required /></div>
               <div className="field"><label htmlFor="investor-transaction-event">Event (optional)</label><select className="control" id="investor-transaction-event" value={transactionForm.eventId || ""} onChange={updateTransaction("eventId")}><option value="">General / no event</option>{events.map((event) => <option key={event.id} value={event.id}>{event.name}</option>)}</select></div>
               <div className="field full"><label htmlFor="investor-transaction-notes">Notes</label><textarea className="control quotation-textarea" id="investor-transaction-notes" value={transactionForm.notes || ""} onChange={updateTransaction("notes")} /></div>
