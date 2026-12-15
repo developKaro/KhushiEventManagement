@@ -60,12 +60,21 @@ export function createInvestorModel(supabase) {
       const current = await this.getById(investorId);
       const payload = toRow({ ...current, ...changes });
       if (payload.status === "Closed" && current.status !== "Closed") {
-        const rows = await run(supabase.from("investor_transactions").select("transaction_type, amount").eq("investor_id", investorId));
+        const [rows, withdrawals, settlements] = await Promise.all([
+          run(supabase.from("investor_transactions").select("transaction_type, amount").eq("investor_id", investorId)),
+          run(supabase.from("investor_withdrawals").select("principal_component, interest_component").eq("investor_id", investorId)),
+          run(supabase.from("investor_event_settlements").select("interest_earned").eq("investor_id", investorId)),
+        ]);
         const invested = rows.filter((row) => row.transaction_type === "Investment" || row.transaction_type === "Top-up")
           .reduce((sum, row) => sum + Number(row.amount || 0), 0);
         const returned = rows.filter((row) => row.transaction_type === "Return")
           .reduce((sum, row) => sum + Number(row.amount || 0), 0);
-        if (invested > returned) throw new Error("An investor with an outstanding principal balance cannot be closed.");
+        const principalWithdrawn = withdrawals.reduce((sum, row) => sum + Number(row.principal_component || 0), 0);
+        const interestWithdrawn = withdrawals.reduce((sum, row) => sum + Number(row.interest_component || 0), 0);
+        const interestEarned = settlements.reduce((sum, row) => sum + Number(row.interest_earned || 0), 0);
+        if (invested - returned - principalWithdrawn > 0.01 || interestEarned - interestWithdrawn > 0.01) {
+          throw new Error("An investor with outstanding principal or earned interest cannot be closed.");
+        }
       }
       return fromRow(await run(table().update(payload).eq("id", investorId).select("*").single()));
     },
