@@ -391,6 +391,7 @@ export default function App() {
               event={eventForOverview}
               client={clientForOverview}
               payments={payments.filter((payment) => String(payment.eventId) === String(eventForOverview.id))}
+              expenses={expenses.filter((expense) => String(expense.eventId) === String(eventForOverview.id))}
               quotations={quotations.filter((quotation) => String(quotation.eventId) === String(eventForOverview.id))}
               onBack={() => setSelectedEventId(null)}
               onEdit={() => { setEditingEvent(eventForOverview); setModalOpen(true); }}
