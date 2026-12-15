@@ -359,7 +359,6 @@ export default function InvestorsPage({ investors, events, investorTransactions,
           <div className="detail-summary-grid" aria-label="Investor balances">
             <div className="detail-summary-card"><span>Principal invested</span><strong>{formatMoney(selectedSummary.invested)}</strong></div>
             <div className="detail-summary-card"><span>Available principal</span><strong>{formatMoney(selectedSummary.available)}</strong></div>
-            <div className="detail-summary-card"><span>Principal corrections</span><strong>{formatMoney(selectedSummary.principalAdjustments)}</strong></div>
             <div className="detail-summary-card"><span>Allocated to active events</span><strong>{formatMoney(selectedSummary.allocated)}</strong></div>
             <div className="detail-summary-card"><span>Interest earned</span><strong>{formatMoney(selectedSummary.interestEarned)}</strong></div>
             <div className="detail-summary-card"><span>Interest available</span><strong>{formatMoney(selectedSummary.interestAvailable)}</strong></div>
