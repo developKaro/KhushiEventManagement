@@ -134,7 +134,6 @@ export default function FinanceRecordsPage({
         <div className="client-summary"><span>Recorded expenses</span><strong>{formatMoney(totalExpenses)}</strong></div>
         <div className="client-summary"><span>Investor principal invested</span><strong>{formatMoney(invested)}</strong></div>
         <div className="client-summary"><span>Principal returned</span><strong>{formatMoney(returned + principalWithdrawn)}</strong></div>
-        <div className="client-summary"><span>Principal corrections</span><strong>{formatMoney(principalAdjustments)}</strong></div>
         <div className="client-summary"><span>Interest earned</span><strong>{formatMoney(interestEarned)}</strong></div>
         <div className="client-summary"><span>Investor balance due</span><strong>{formatMoney(returnable)}</strong></div>
       </div>
