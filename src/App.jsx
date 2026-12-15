@@ -498,6 +498,8 @@ export default function App() {
               investors={investors}
               expenses={expenses}
               investorTransactions={investorTransactions}
+              investorEventSettlements={investorEventSettlements}
+              investorWithdrawals={investorWithdrawals}
               onNavigate={navigate}
               onSaveExpense={saveExpense}
               onDeleteExpense={deleteExpense}
