@@ -389,7 +389,7 @@ export default function InvestorsPage({ investors, events, investorTransactions,
                 {selectedSummary.allocations.length ? (
                   <div className="payment-table-wrap">
                     <table className="payment-table">
-                      <thead><tr><th>Event</th><th>Event date</th><th>Event total</th><th>Investor amount</th><th>Return rate</th><th>Interest earned</th><th>Status</th><th>Action</th></tr></thead>
+                      <thead><tr><th>Event</th><th>Event date</th><th>Event total</th><th>Investor amount</th><th>Return rate</th><th>Expected / earned interest</th><th>Status</th><th>Action</th></tr></thead>
                       <tbody>{selectedSummary.allocations.map((allocation) => {
                         const event = eventById.get(String(allocation.eventId));
                         return <tr key={allocation.id}>
@@ -398,7 +398,7 @@ export default function InvestorsPage({ investors, events, investorTransactions,
                           <td>{formatMoney(allocation.eventBudgetSnapshot)}</td>
                           <td className="payment-amount">{formatMoney(allocation.allocatedAmount)}</td>
                           <td>{Number(allocation.returnPercentage).toLocaleString("en-IN", { maximumFractionDigits: 4 })}%</td>
-                          <td>{formatMoney(allocation.settlement?.interestEarned ?? allocation.expectedReturnAmount)}</td>
+                          <td>{allocation.settlement ? formatMoney(allocation.settlement.interestEarned) : `Expected ${formatMoney(allocation.expectedReturnAmount)}`}</td>
                           <td>{allocation.settlement ? "Settled" : "In progress"}</td>
                           <td><button className="client-action" type="button" disabled={Boolean(allocation.settlement)} onClick={() => openAllocation(allocation)}>Edit terms</button></td>
                         </tr>;
