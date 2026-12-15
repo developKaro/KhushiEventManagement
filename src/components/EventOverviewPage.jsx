@@ -5,22 +5,45 @@ const formatDate = (value) => value
   ? new Date(`${value}T12:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })
   : "Date not set";
 
-export default function EventOverviewPage({ event, client, payments, expenses, quotations, vendors, eventVendors, onAddVendorToEvent, onRemoveEventVendor, onBack, onEdit }) {
+export default function EventOverviewPage({ event, client, payments, expenses, quotations, vendors, eventVendors, onAddVendorToEvent, onRecordVendorPayment, onRemoveEventVendor, onBack, onEdit }) {
   const [activeTab, setActiveTab] = useState("Overview");
   const [vendorFormOpen, setVendorFormOpen] = useState(false);
+  const [payingVendorId, setPayingVendorId] = useState(null);
+  const [vendorPaymentForm, setVendorPaymentForm] = useState({ amount: "", expenseDate: new Date().toISOString().slice(0, 10), notes: "" });
+  const [vendorPaymentError, setVendorPaymentError] = useState("");
   const [vendorMode, setVendorMode] = useState(vendors.length ? "existing" : "new");
   const [vendorForm, setVendorForm] = useState({ vendorId: "", name: "", service: "", contactName: "", phone: "", email: "", agreedCost: "", status: "Planning", notes: "" });
   const totalCost = Number(event.budget) || 0;
   const totalPaid = payments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
   const totalExpenses = expenses.reduce((sum, expense) => sum + (Number(expense.amount) || 0), 0);
+  const vendorCommitments = eventVendors.reduce((sum, link) => sum + (Number(link.agreedCost) || 0), 0);
+  const otherCommittedExpenses = expenses.filter((expense) => !expense.eventVendorId).reduce((sum, expense) => sum + (Number(expense.amount) || 0), 0);
+  const committedEventCosts = vendorCommitments + otherCommittedExpenses;
   const pending = Math.max(totalCost - totalPaid, 0);
-  const estimatedProfit = totalCost - totalExpenses;
+  const estimatedProfit = totalCost - committedEventCosts;
   const cashProfit = totalPaid - totalExpenses;
   const formatAmount = (value) => Number(value) === 0 ? "₹0" : formatMoney(value);
   const sortedPayments = [...payments].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
   const sortedQuotations = [...quotations].sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
   const vendorById = new Map(vendors.map((vendor) => [String(vendor.id), vendor]));
   const updateVendorForm = (field) => (inputEvent) => setVendorForm((current) => ({ ...current, [field]: inputEvent.target.value }));
+  const recordVendorPayment = async (submitEvent) => {
+    submitEvent.preventDefault();
+    setVendorPaymentError("");
+    const link = eventVendors.find((item) => String(item.id) === String(payingVendorId));
+    const vendor = link ? vendorById.get(String(link.vendorId)) : null;
+    const amount = Number(vendorPaymentForm.amount);
+    if (!link || !vendor) { setVendorPaymentError("Select a vendor assignment first."); return; }
+    if (!Number.isFinite(amount) || amount <= 0) { setVendorPaymentError("Enter a payment amount greater than zero."); return; }
+    const paidSoFar = expenses.filter((expense) => String(expense.eventVendorId) === String(link.id)).reduce((sum, expense) => sum + (Number(expense.amount) || 0), 0);
+    const remaining = Math.max((Number(link.agreedCost) || 0) - paidSoFar, 0);
+    if (Number(link.agreedCost) > 0 && amount > remaining) { setVendorPaymentError(`Payment exceeds the remaining agreed amount of ${formatAmount(remaining)}.`); return; }
+    const saved = await onRecordVendorPayment({ eventId: event.id, eventVendorId: link.id, vendorName: vendor.name, description: `Vendor payment — ${vendor.name}`, category: "Vendor payment", amount, expenseDate: vendorPaymentForm.expenseDate, notes: vendorPaymentForm.notes });
+    if (saved) {
+      setPayingVendorId(null);
+      setVendorPaymentForm({ amount: "", expenseDate: new Date().toISOString().slice(0, 10), notes: "" });
+    }
+  };
   const addVendor = async (submitEvent) => {
     submitEvent.preventDefault();
     const selectedVendor = vendors.find((vendor) => String(vendor.id) === String(vendorForm.vendorId));
@@ -60,11 +83,12 @@ export default function EventOverviewPage({ event, client, payments, expenses, q
         <div className="detail-summary-card"><span>Approved quotation total</span><strong>{formatMoney(totalCost)}</strong></div>
         <div className="detail-summary-card"><span>Amount received</span><strong>{formatAmount(totalPaid)}</strong></div>
         <div className="detail-summary-card pending-summary"><span>Pending amount</span><strong>{formatAmount(pending)}</strong></div>
-        <div className="detail-summary-card"><span>Recorded expenses</span><strong>{formatAmount(totalExpenses)}</strong></div>
+        <div className="detail-summary-card"><span>Committed event costs</span><strong>{formatAmount(committedEventCosts)}</strong></div>
+        <div className="detail-summary-card"><span>Paid expenses</span><strong>{formatAmount(totalExpenses)}</strong></div>
         <div className="detail-summary-card"><span>Estimated event profit</span><strong>{formatAmount(estimatedProfit)}</strong></div>
         <div className="detail-summary-card"><span>Cash profit to date</span><strong>{formatAmount(cashProfit)}</strong></div>
       </section>
-      <p className="modal-subtitle">Estimated profit = approved quotation total − recorded expenses. Cash profit to date = payments received − recorded expenses.</p>
+      <p className="modal-subtitle">Estimated profit = approved quotation total − vendor agreed costs − other expenses. Cash profit to date = client payments received − recorded expense payments.</p>
 
       <section className="panel client-tabs-panel">
         <div className="client-tab-list" role="tablist" aria-label="Event records">
@@ -107,7 +131,7 @@ export default function EventOverviewPage({ event, client, payments, expenses, q
           </div>
         ) : activeTab === "Vendors" ? (
           <div id="event-panel-vendors" className="client-tab-content" role="tabpanel" aria-labelledby="event-tab-vendors">
-            <div className="client-tab-heading"><div><h2>Event vendors</h2><p>Vendors assigned to this event and their agreed costs.</p></div><button className="primary" type="button" onClick={() => setVendorFormOpen((open) => !open)}><span className="plus">+</span>{vendorFormOpen ? "Close form" : "Add vendor"}</button></div>
+            <div className="client-tab-heading"><div><h2>Event vendors</h2><p>Track agreed amounts and vendor payments as event expenses.</p></div><button className="primary" type="button" onClick={() => setVendorFormOpen((open) => !open)}><span className="plus">+</span>{vendorFormOpen ? "Close form" : "Add vendor"}</button></div>
             {vendorFormOpen && <form className="client-profile-panel" onSubmit={addVendor}>
               <div className="form-grid">
                 <div className="field full"><label>Vendor source</label><div className="top-actions"><button className={vendorMode === "existing" ? "primary" : "secondary"} type="button" onClick={() => setVendorMode("existing")}>Choose existing vendor</button><button className={vendorMode === "new" ? "primary" : "secondary"} type="button" onClick={() => setVendorMode("new")}>Create new vendor</button></div></div>
@@ -118,13 +142,14 @@ export default function EventOverviewPage({ event, client, payments, expenses, q
                   <div className="field"><label htmlFor="event-vendor-phone">Phone</label><input id="event-vendor-phone" className="control" value={vendorForm.phone} onChange={updateVendorForm("phone")} /></div>
                   <div className="field full"><label htmlFor="event-vendor-email">Email</label><input id="event-vendor-email" type="email" className="control" value={vendorForm.email} onChange={updateVendorForm("email")} /></div>
                 </>}
-                <div className="field"><label htmlFor="event-vendor-cost">Agreed cost (₹)</label><input id="event-vendor-cost" type="number" min="0" step="0.01" className="control" value={vendorForm.agreedCost} onChange={updateVendorForm("agreedCost")} /></div>
+                <div className="field"><label htmlFor="event-vendor-cost">Agreed amount (₹)</label><input id="event-vendor-cost" type="number" min="0" step="0.01" className="control" value={vendorForm.agreedCost} onChange={updateVendorForm("agreedCost")} /></div>
                 <div className="field"><label htmlFor="event-vendor-status">Status</label><select id="event-vendor-status" className="control" value={vendorForm.status} onChange={updateVendorForm("status")}><option>Planning</option><option>Confirmed</option><option>Completed</option><option>Cancelled</option></select></div>
                 <div className="field full"><label htmlFor="event-vendor-notes">Notes</label><textarea id="event-vendor-notes" className="control quotation-textarea" value={vendorForm.notes} onChange={updateVendorForm("notes")} /></div>
               </div>
               <div className="modal-actions"><button className="secondary" type="button" onClick={() => setVendorFormOpen(false)}>Cancel</button><button className="primary" type="submit">Add to event</button></div>
             </form>}
-            {eventVendors.length ? <div className="payment-table-wrap"><table className="payment-table"><thead><tr><th>Vendor</th><th>Service</th><th>Agreed cost</th><th>Status</th><th>Contact</th><th>Notes</th><th>Action</th></tr></thead><tbody>{eventVendors.map((link) => { const vendor = vendorById.get(String(link.vendorId)); return <tr key={link.id}><td>{vendor?.name || "Vendor"}</td><td>{link.service || vendor?.service || "—"}</td><td className="payment-amount">{formatAmount(link.agreedCost)}</td><td>{link.status}</td><td>{vendor?.phone || vendor?.email || "—"}</td><td>{link.notes || "—"}</td><td><button className="client-action" type="button" onClick={() => onRemoveEventVendor(link)}>Remove</button></td></tr>; })}</tbody></table></div> : !vendorFormOpen && <div className="empty detail-empty">No vendors are assigned to this event yet.</div>}
+            {payingVendorId && (() => { const link = eventVendors.find((item) => String(item.id) === String(payingVendorId)); const vendor = link ? vendorById.get(String(link.vendorId)) : null; const paid = link ? expenses.filter((expense) => String(expense.eventVendorId) === String(link.id)).reduce((sum, expense) => sum + (Number(expense.amount) || 0), 0) : 0; const due = Math.max((Number(link?.agreedCost) || 0) - paid, 0); return link && vendor ? <form className="client-profile-panel" onSubmit={recordVendorPayment}><div className="client-tab-heading"><div><h3>Record payment · {vendor.name}</h3><p>Payments are added to this event’s Expenses.</p></div></div><div className="form-grid"><div className="field"><label>Agreed amount</label><div className="control investor-allocation-preview">{formatAmount(link.agreedCost)}</div></div><div className="field"><label>Paid so far</label><div className="control investor-allocation-preview">{formatAmount(paid)}</div></div><div className="field"><label>Remaining</label><div className="control investor-allocation-preview">{formatAmount(due)}</div></div><div className="field"><label htmlFor="vendor-payment-amount">Payment amount (₹) *</label><input id="vendor-payment-amount" className="control" type="number" min="0.01" step="0.01" value={vendorPaymentForm.amount} onChange={(inputEvent) => setVendorPaymentForm((current) => ({ ...current, amount: inputEvent.target.value }))} required /></div><div className="field"><label htmlFor="vendor-payment-date">Payment date *</label><input id="vendor-payment-date" className="control" type="date" value={vendorPaymentForm.expenseDate} onChange={(inputEvent) => setVendorPaymentForm((current) => ({ ...current, expenseDate: inputEvent.target.value }))} required /></div><div className="field full"><label htmlFor="vendor-payment-notes">Notes</label><textarea id="vendor-payment-notes" className="control quotation-textarea" value={vendorPaymentForm.notes} onChange={(inputEvent) => setVendorPaymentForm((current) => ({ ...current, notes: inputEvent.target.value }))} /></div></div>{vendorPaymentError && <div className="auth-alert" role="alert">{vendorPaymentError}</div>}<div className="modal-actions"><button className="secondary" type="button" onClick={() => { setPayingVendorId(null); setVendorPaymentError(""); }}>Cancel</button><button className="primary" type="submit">Save payment</button></div></form> : null; })()}
+            {eventVendors.length ? <div className="payment-table-wrap"><table className="payment-table"><thead><tr><th>Vendor</th><th>Service</th><th>Agreed amount</th><th>Paid</th><th>Remaining</th><th>Status</th><th>Actions</th></tr></thead><tbody>{eventVendors.map((link) => { const vendor = vendorById.get(String(link.vendorId)); const paid = expenses.filter((expense) => String(expense.eventVendorId) === String(link.id)).reduce((sum, expense) => sum + (Number(expense.amount) || 0), 0); const due = Math.max((Number(link.agreedCost) || 0) - paid, 0); const hasPayments = paid > 0; return <tr key={link.id}><td>{vendor?.name || "Vendor"}{hasPayments && <div className="panel-sub">{expenses.filter((expense) => String(expense.eventVendorId) === String(link.id)).map((expense) => `${displayDate(expense.expenseDate)}: ${formatAmount(expense.amount)}`).join(" · ")}</div>}</td><td>{link.service || vendor?.service || "—"}</td><td className="payment-amount">{formatAmount(link.agreedCost)}</td><td className="payment-amount">{formatAmount(paid)}</td><td>{formatAmount(due)}</td><td>{link.status}</td><td><div className="record-actions"><button className="client-action" type="button" onClick={() => { setVendorPaymentError(""); setVendorPaymentForm({ amount: "", expenseDate: new Date().toISOString().slice(0, 10), notes: "" }); setPayingVendorId(link.id); }}>Record payment</button><button className="client-action" type="button" disabled={hasPayments} title={hasPayments ? "Keep this assignment to preserve its payment history." : "Remove from event"} onClick={() => onRemoveEventVendor(link)}>Remove</button></div></td></tr>; })}</tbody></table></div> : !vendorFormOpen && <div className="empty detail-empty">No vendors are assigned to this event yet.</div>}
           </div>
         ) : activeTab === "Payments" ? (
           <div id="event-panel-payments" className="client-tab-content" role="tabpanel" aria-labelledby="event-tab-payments">
