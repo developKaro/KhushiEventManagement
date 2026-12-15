@@ -43,6 +43,52 @@ export function createInvestorEventAllocationModel(supabase) {
       return (await run(query)).map(fromRow);
     },
 
+    async listSettlements({ investorId } = {}) {
+      let query = supabase.from("investor_event_settlements").select("*").order("settled_at", { ascending: false });
+      if (investorId) query = query.eq("investor_id", requireId(investorId));
+      return (await run(query)).map((row) => ({
+        ...row,
+        investorId: row.investor_id,
+        allocationId: row.allocation_id,
+        eventId: row.event_id,
+        principalReleased: Number(row.principal_released),
+        interestEarned: Number(row.interest_earned),
+        settledAt: row.settled_at,
+      }));
+    },
+
+    async listWithdrawals({ investorId } = {}) {
+      let query = supabase.from("investor_withdrawals").select("*").order("withdrawal_date", { ascending: false });
+      if (investorId) query = query.eq("investor_id", requireId(investorId));
+      return (await run(query)).map((row) => ({
+        ...row,
+        investorId: row.investor_id,
+        principalComponent: Number(row.principal_component),
+        interestComponent: Number(row.interest_component),
+        withdrawalDate: row.withdrawal_date,
+        createdAt: row.created_at,
+      }));
+    },
+
+    async createWithdrawal(record) {
+      const investorId = requireId(record.investorId || record.investor_id, "investorId");
+      const amount = Number(record.amount);
+      if (!Number.isFinite(amount) || amount <= 0) throw new Error("Withdrawal amount must be greater than zero.");
+      return run(supabase.from("investor_withdrawals").insert({
+        investor_id: investorId,
+        amount,
+        withdrawal_date: record.withdrawalDate || record.withdrawal_date || new Date().toISOString().slice(0, 10),
+        notes: cleanText(record.notes) || null,
+      }).select("*").single()).then((row) => ({
+        ...row,
+        investorId: row.investor_id,
+        principalComponent: Number(row.principal_component),
+        interestComponent: Number(row.interest_component),
+        withdrawalDate: row.withdrawal_date,
+        createdAt: row.created_at,
+      }));
+    },
+
     async listAudit(investorId) {
       const allocations = await this.list({ investorId });
       if (!allocations.length) return [];
