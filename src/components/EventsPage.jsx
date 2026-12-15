@@ -57,7 +57,7 @@ export default function EventsPage({ events, clients, payments, currentYear, onO
                   <td>{client?.name || event.client || "Client"}</td><td>{formatDate(event.date)}</td><td>{event.venue || "—"}</td>
                   <td><span className={`event-status-badge ${(event.status || "Planning").toLowerCase().replaceAll(" ", "-")}`}>{event.status || "Planning"}</span></td>
                   <td className="payment-amount">{formatMoney(event.budget)}</td>
-                  <td className="event-row-actions"><button type="button" className="client-action" onClick={() => onOpenEvent(event.id)}>Overview →</button><button type="button" className="client-action" onClick={() => onEditEvent(event)}>Edit</button></td>
+                  <td><div className="record-actions"><button type="button" className="client-action" onClick={() => onOpenEvent(event.id)}>Overview →</button><button type="button" className="client-action" onClick={() => onEditEvent(event)}>Edit</button></div></td>
                 </tr>
               );
             })}</tbody>
