@@ -16,7 +16,6 @@ import Toast from "./components/Toast.jsx";
 import Topbar from "./components/Topbar.jsx";
 import UpcomingEvents from "./components/UpcomingEvents.jsx";
 import VendorList from "./components/VendorList.jsx";
-import { vendors as initialVendors } from "./data/initialData.js";
 import { createModels } from "./models/index.js";
 import { supabase, supabaseConfigured } from "./lib/supabase.js";
 
@@ -27,72 +26,6 @@ const dateLabel = new Intl.DateTimeFormat("en-IN", {
 const money = (amount) => new Intl.NumberFormat("en-IN", {
   style: "currency", currency: "INR", maximumFractionDigits: 2,
 }).format(Number(amount) || 0);
-
-const readLegacy = (key) => {
-  try {
-    const value = window.localStorage.getItem(key);
-    return value ? JSON.parse(value) : null;
-  } catch {
-    return null;
-  }
-};
-
-const asDate = (value) => {
-  if (!value) return null;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
-  const today = new Date();
-  if (value.toLowerCase() === "today") return today.toISOString().slice(0, 10);
-  if (value.toLowerCase() === "tomorrow") {
-    today.setDate(today.getDate() + 1);
-    return today.toISOString().slice(0, 10);
-  }
-  const parsed = new Date(`${value} ${today.getFullYear()}`);
-  return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString().slice(0, 10);
-};
-
-async function migrateBrowserData(models) {
-  const [clients, events, tasks, payments, vendors] = await Promise.all([
-    models.clients.list(), models.events.list(), models.tasks.list(), models.payments.list(), models.vendors.list(),
-  ]);
-  const empty = !clients.length && !events.length && !tasks.length && !payments.length && !vendors.length;
-  if (!empty) return;
-
-  const oldClients = readLegacy("kec_clients") ?? [];
-  const oldEvents = readLegacy("kec_events") ?? [];
-  const oldTasks = readLegacy("kec_tasks") ?? [];
-  const oldPayments = readLegacy("kec_payments") ?? [];
-  if (![oldClients, oldEvents, oldTasks, oldPayments].some((items) => Array.isArray(items) && items.length)) return;
-
-  const clientIds = new Map();
-  for (const oldClient of oldClients) {
-    const saved = await models.clients.create(oldClient);
-    clientIds.set(String(oldClient.id), saved.id);
-    clientIds.set((oldClient.name || oldClient.companyName || "").trim().toLowerCase(), saved.id);
-  }
-  const eventIds = new Map();
-  for (const oldEvent of oldEvents) {
-    const clientId = clientIds.get(String(oldEvent.clientId || ""))
-      || clientIds.get((oldEvent.client || "").trim().toLowerCase());
-    if (!clientId) continue;
-    const saved = await models.events.create({ ...oldEvent, clientId });
-    eventIds.set(String(oldEvent.id), saved.id);
-  }
-  for (const oldTask of oldTasks) {
-    const matchingEvent = oldEvents.find((event) => (oldTask.event || "").toLowerCase().includes((event.name || "").slice(0, 12).toLowerCase()));
-    await models.tasks.create({
-      ...oldTask,
-      eventId: matchingEvent ? eventIds.get(String(matchingEvent.id)) : null,
-      eventLabel: oldTask.event,
-      dueDate: asDate(oldTask.dueDate || oldTask.due),
-    });
-  }
-  for (const oldPayment of oldPayments) {
-    const eventId = eventIds.get(String(oldPayment.eventId));
-    if (!eventId) continue;
-    await models.payments.create({ ...oldPayment, eventId });
-  }
-  for (const oldVendor of initialVendors) await models.vendors.create(oldVendor);
-}
 
 export default function App() {
   const models = useMemo(() => supabase ? createModels(supabase) : null, []);
@@ -133,13 +66,6 @@ export default function App() {
     setLoading(true);
     setLoadError("");
     try {
-      await migrateBrowserData(models);
-      const defaultEventTypes = ["Wedding", "Corporate", "Social celebration", "Private event"];
-      const existingEventTypes = await models.eventTypes.list({ activeOnly: false });
-      const knownEventTypeNames = new Set(existingEventTypes.map((item) => item.name.trim().toLowerCase()));
-      for (const name of defaultEventTypes) {
-        if (!knownEventTypeNames.has(name.toLowerCase())) await models.eventTypes.create({ name });
-      }
       const [nextClients, rawEvents, nextTasks, nextPayments, nextVendors, nextEventTypes, nextQuotations, nextExpenses, nextInvestorTransactions, nextInvestors, nextInvestorEventAllocations, nextInvestorEventSettlements, nextInvestorWithdrawals] = await Promise.all([
         models.clients.list(), models.events.list(), models.tasks.list(), models.payments.list(), models.vendors.list(), models.eventTypes.list(), models.quotations.list(), models.expenses.list(), models.investorTransactions.list(), models.investors.list(), models.investorEventAllocations.list(), models.investorEventAllocations.listSettlements(), models.investorEventAllocations.listWithdrawals(),
       ]);
