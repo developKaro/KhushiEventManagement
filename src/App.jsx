@@ -109,6 +109,8 @@ export default function App() {
   const [investorTransactions, setInvestorTransactions] = useState([]);
   const [investors, setInvestors] = useState([]);
   const [investorEventAllocations, setInvestorEventAllocations] = useState([]);
+  const [investorEventSettlements, setInvestorEventSettlements] = useState([]);
+  const [investorWithdrawals, setInvestorWithdrawals] = useState([]);
   const [vendors, setVendors] = useState([]);
   const [eventTypes, setEventTypes] = useState([]);
   const [quotations, setQuotations] = useState([]);
@@ -138,8 +140,8 @@ export default function App() {
       for (const name of defaultEventTypes) {
         if (!knownEventTypeNames.has(name.toLowerCase())) await models.eventTypes.create({ name });
       }
-      const [nextClients, rawEvents, nextTasks, nextPayments, nextVendors, nextEventTypes, nextQuotations, nextExpenses, nextInvestorTransactions, nextInvestors, nextInvestorEventAllocations] = await Promise.all([
-        models.clients.list(), models.events.list(), models.tasks.list(), models.payments.list(), models.vendors.list(), models.eventTypes.list(), models.quotations.list(), models.expenses.list(), models.investorTransactions.list(), models.investors.list(), models.investorEventAllocations.list(),
+      const [nextClients, rawEvents, nextTasks, nextPayments, nextVendors, nextEventTypes, nextQuotations, nextExpenses, nextInvestorTransactions, nextInvestors, nextInvestorEventAllocations, nextInvestorEventSettlements, nextInvestorWithdrawals] = await Promise.all([
+        models.clients.list(), models.events.list(), models.tasks.list(), models.payments.list(), models.vendors.list(), models.eventTypes.list(), models.quotations.list(), models.expenses.list(), models.investorTransactions.list(), models.investors.list(), models.investorEventAllocations.list(), models.investorEventAllocations.listSettlements(), models.investorEventAllocations.listWithdrawals(),
       ]);
       const nextEvents = rawEvents.map((event) => ({
         ...event,
@@ -153,6 +155,8 @@ export default function App() {
       setInvestorTransactions(nextInvestorTransactions);
       setInvestors(nextInvestors);
       setInvestorEventAllocations(nextInvestorEventAllocations);
+      setInvestorEventSettlements(nextInvestorEventSettlements);
+      setInvestorWithdrawals(nextInvestorWithdrawals);
       setVendors(nextVendors);
       setEventTypes(nextEventTypes);
       setQuotations(nextQuotations);
@@ -181,7 +185,7 @@ export default function App() {
       setLoadError("");
       if (nextSession) loadWorkspace();
       else {
-        setClients([]); setEvents([]); setTasks([]); setPayments([]); setExpenses([]); setInvestorTransactions([]); setInvestors([]); setInvestorEventAllocations([]); setVendors([]); setEventTypes([]); setQuotations([]);
+        setClients([]); setEvents([]); setTasks([]); setPayments([]); setExpenses([]); setInvestorTransactions([]); setInvestors([]); setInvestorEventAllocations([]); setInvestorEventSettlements([]); setInvestorWithdrawals([]); setVendors([]); setEventTypes([]); setQuotations([]);
       }
     });
     return () => { active = false; subscription.unsubscribe(); };
@@ -224,6 +228,12 @@ export default function App() {
       if (Number(data.budget) < paid) throw new Error("Event cost cannot be below the amount already paid.");
       const saved = await models.events.update(data.id, data);
       setEvents((rows) => rows.map((row) => row.id === saved.id ? { ...saved, client: clients.find((x) => String(x.id) === String(saved.clientId))?.name || row.client } : row));
+      const [nextAllocations, nextSettlements] = await Promise.all([
+        models.investorEventAllocations.list(),
+        models.investorEventAllocations.listSettlements(),
+      ]);
+      setInvestorEventAllocations(nextAllocations);
+      setInvestorEventSettlements(nextSettlements);
       notify("Event updated"); return saved;
     } catch (error) { notify(error.message || "Could not update event"); }
   };
@@ -325,6 +335,15 @@ export default function App() {
       notify(data.id ? "Event allocation updated" : "Investor allocated to event");
       return saved;
     } catch (error) { notify(error.message || "Could not save event allocation"); }
+  };
+
+  const saveInvestorWithdrawal = async (data) => {
+    try {
+      const saved = await models.investorEventAllocations.createWithdrawal(data);
+      setInvestorWithdrawals((current) => [saved, ...current]);
+      notify("Investor withdrawal recorded");
+      return saved;
+    } catch (error) { notify(error.message || "Could not record investor withdrawal"); }
   };
 
   const saveQuotation = async (quotationData) => {
@@ -456,10 +475,13 @@ export default function App() {
               events={events}
               investorTransactions={investorTransactions}
               investorEventAllocations={investorEventAllocations}
+              investorEventSettlements={investorEventSettlements}
+              investorWithdrawals={investorWithdrawals}
               onSaveInvestor={saveInvestor}
               onLoadAudit={loadInvestorAudit}
               onSaveInvestorTransaction={saveInvestorTransaction}
               onSaveInvestorEventAllocation={saveInvestorEventAllocation}
+              onSaveInvestorWithdrawal={saveInvestorWithdrawal}
             />
           ) : activePage === "Budget & payments" ? (
             <FinanceRecordsPage
