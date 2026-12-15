@@ -5,7 +5,7 @@ const formatDate = (value) => value
   ? new Date(`${value}T12:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
   : "—";
 
-export default function EventsPage({ events, clients, payments, currentYear, onOpenEvent, onCreateEvent }) {
+export default function EventsPage({ events, clients, payments, currentYear, onOpenEvent, onEditEvent, onCreateEvent }) {
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("All statuses");
 
@@ -48,7 +48,7 @@ export default function EventsPage({ events, clients, payments, currentYear, onO
 
         <div className="payment-table-wrap">
           <table className="payment-table">
-            <thead><tr><th>Event</th><th>Client</th><th>Date</th><th>Venue</th><th>Status</th><th>Total event cost</th><th>Open</th></tr></thead>
+            <thead><tr><th>Event</th><th>Client</th><th>Date</th><th>Venue</th><th>Status</th><th>Total event cost</th><th>Actions</th></tr></thead>
             <tbody>{filtered.map((event) => {
               const client = clients.find((item) => String(item.id) === String(event.clientId));
               return (
@@ -57,7 +57,7 @@ export default function EventsPage({ events, clients, payments, currentYear, onO
                   <td>{client?.name || event.client || "Client"}</td><td>{formatDate(event.date)}</td><td>{event.venue || "—"}</td>
                   <td><span className={`event-status-badge ${(event.status || "Planning").toLowerCase().replaceAll(" ", "-")}`}>{event.status || "Planning"}</span></td>
                   <td className="payment-amount">{formatMoney(event.budget)}</td>
-                  <td><button type="button" className="client-action" onClick={() => onOpenEvent(event.id)}>Overview →</button></td>
+                  <td className="event-row-actions"><button type="button" className="client-action" onClick={() => onOpenEvent(event.id)}>Overview →</button><button type="button" className="client-action" onClick={() => onEditEvent(event)}>Edit</button></td>
                 </tr>
               );
             })}</tbody>
