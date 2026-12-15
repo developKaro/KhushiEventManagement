@@ -5,11 +5,15 @@ const formatDate = (value) => value
   ? new Date(`${value}T12:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })
   : "Date not set";
 
-export default function EventOverviewPage({ event, client, payments, quotations, onBack, onEdit }) {
+export default function EventOverviewPage({ event, client, payments, expenses, quotations, onBack, onEdit }) {
   const [activeTab, setActiveTab] = useState("Overview");
   const totalCost = Number(event.budget) || 0;
   const totalPaid = payments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
+  const totalExpenses = expenses.reduce((sum, expense) => sum + (Number(expense.amount) || 0), 0);
   const pending = Math.max(totalCost - totalPaid, 0);
+  const estimatedProfit = totalCost - totalExpenses;
+  const cashProfit = totalPaid - totalExpenses;
+  const formatAmount = (value) => Number(value) === 0 ? "₹0" : formatMoney(value);
   const sortedPayments = [...payments].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
   const sortedQuotations = [...quotations].sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
 
@@ -29,11 +33,15 @@ export default function EventOverviewPage({ event, client, payments, quotations,
         </div>
       </div>
 
-      <section className="detail-summary-grid" aria-label="Event payment summary">
-        <div className="detail-summary-card"><span>Total event cost</span><strong>{formatMoney(totalCost)}</strong></div>
-        <div className="detail-summary-card"><span>Amount received</span><strong>{formatMoney(totalPaid)}</strong></div>
-        <div className="detail-summary-card pending-summary"><span>Pending amount</span><strong>{formatMoney(pending)}</strong></div>
+      <section className="detail-summary-grid" aria-label="Event financial summary">
+        <div className="detail-summary-card"><span>Approved quotation total</span><strong>{formatMoney(totalCost)}</strong></div>
+        <div className="detail-summary-card"><span>Amount received</span><strong>{formatAmount(totalPaid)}</strong></div>
+        <div className="detail-summary-card pending-summary"><span>Pending amount</span><strong>{formatAmount(pending)}</strong></div>
+        <div className="detail-summary-card"><span>Recorded expenses</span><strong>{formatAmount(totalExpenses)}</strong></div>
+        <div className="detail-summary-card"><span>Estimated event profit</span><strong>{formatAmount(estimatedProfit)}</strong></div>
+        <div className="detail-summary-card"><span>Cash profit to date</span><strong>{formatAmount(cashProfit)}</strong></div>
       </section>
+      <p className="modal-subtitle">Estimated profit = approved quotation total − recorded expenses. Cash profit to date = payments received − recorded expenses.</p>
 
       <section className="panel client-tabs-panel">
         <div className="client-tab-list" role="tablist" aria-label="Event records">
