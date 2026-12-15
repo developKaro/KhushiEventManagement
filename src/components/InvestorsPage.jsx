@@ -10,6 +10,7 @@ const moneyDate = (value) => value
   ? new Date(`${value}T12:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })
   : "—";
 const keyOf = (value) => String(value || "").trim().toLowerCase();
+const formatBalance = (value) => Number(value) === 0 ? "₹0" : formatMoney(value);
 const emptyProfile = () => ({
   name: "", phone: "", email: "", address: "", idProofType: "", idProofLast4: "",
   bankName: "", accountHolderName: "", ifsc: "", accountLast4: "", agreementDetails: "",
@@ -261,6 +262,11 @@ export default function InvestorsPage({ investors, events, investorTransactions,
       setAllocationError("Select an event.");
       return;
     }
+    const allocationInvestorSummary = selectedSummary || summaries.find(({ investor }) => String(investor.id) === String(allocationForm.investorId));
+    if (!allocationInvestorSummary) {
+      setAllocationError("Open an investor profile before allocating funds.");
+      return;
+    }
     const eventBudget = Number(selectedEvent.budget) || 0;
     if (eventBudget <= 0) {
       setAllocationError("Set the event total before allocating investor funds.");
@@ -280,15 +286,19 @@ export default function InvestorsPage({ investors, events, investorTransactions,
       setAllocationError("Enter an agreed return percentage greater than 0 and no more than 100.");
       return;
     }
-    const availableForAllocation = (selectedSummary?.available || 0) + (Number(editingAllocation?.allocatedAmount) || 0);
+    const availableForAllocation = (Number(allocationInvestorSummary.available) || 0) + (Number(editingAllocation?.allocatedAmount) || 0);
+    if (availableForAllocation <= 0) {
+      setAllocationError("No available principal to allocate. Record an investment or top-up transaction first.");
+      return;
+    }
     if (amount > availableForAllocation) {
-      setAllocationError(`The investor amount ${formatMoney(amount)} exceeds the available balance of ${formatMoney(availableForAllocation)}.`);
+      setAllocationError(`The investor amount ${formatMoney(amount)} exceeds the available balance of ${formatBalance(availableForAllocation)}.`);
       return;
     }
     const saved = await onSaveInvestorEventAllocation({
       ...allocationForm,
       id: editingAllocation?.id,
-      investorId: selectedSummary?.investor.id,
+      investorId: allocationInvestorSummary.investor.id,
       returnPercentage,
       allocatedAmount: amount,
     });
@@ -504,7 +514,7 @@ export default function InvestorsPage({ investors, events, investorTransactions,
               <div className="field"><label htmlFor="investor-allocation-amount">Investor amount (₹) *</label><input className="control" id="investor-allocation-amount" type="number" min="0.01" max={Number(eventById.get(String(allocationForm.eventId))?.budget) || undefined} step="0.01" value={allocationForm.allocationAmount || ""} onChange={updateAllocation("allocationAmount")} required /></div>
               <div className="field"><label htmlFor="investor-return-percent">Agreed return rate (%) *</label><input className="control" id="investor-return-percent" type="number" min="0.01" max="100" step="0.01" value={allocationForm.returnPercentage || ""} onChange={updateAllocation("returnPercentage")} required /></div>
               <div className="field"><label>Expected return amount</label><div className="control investor-allocation-preview">{formatMoney((Number(allocationForm.allocationAmount) || 0) * (Number(allocationForm.returnPercentage) || 0) / 100)}</div></div>
-              <div className="field"><label>Available before this allocation</label><div className="control investor-allocation-preview">{formatMoney((selectedSummary?.available || 0) + (Number(editingAllocation?.allocatedAmount) || 0))}</div></div>
+              <div className="field"><label>Available before this allocation</label><div className="control investor-allocation-preview">{formatBalance((selectedSummary?.available || 0) + (Number(editingAllocation?.allocatedAmount) || 0))}</div></div>
               <div className="field full"><label htmlFor="investor-allocation-notes">Agreement notes</label><textarea className="control quotation-textarea" id="investor-allocation-notes" value={allocationForm.notes || ""} onChange={updateAllocation("notes")} /></div>
             </div>
             {allocationError && <div className="auth-alert" role="alert">{allocationError}</div>}
