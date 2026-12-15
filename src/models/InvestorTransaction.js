@@ -65,21 +65,25 @@ export function createInvestorTransactionModel(supabase) {
       const payload = toRow(record, investor);
 
       if (payload.transaction_type === "Return") {
-        const [rows, allocations] = await Promise.all([
-          table().select("transaction_type, amount").eq("investor_id", investorId),
-          supabase.from("investor_event_allocations").select("allocated_amount").eq("investor_id", investorId),
+        const [rows, allocations, settlements, withdrawals] = await Promise.all([
+          run(table().select("transaction_type, amount").eq("investor_id", investorId)),
+          run(supabase.from("investor_event_allocations").select("id, allocated_amount").eq("investor_id", investorId)),
+          run(supabase.from("investor_event_settlements").select("allocation_id").eq("investor_id", investorId)),
+          run(supabase.from("investor_withdrawals").select("principal_component").eq("investor_id", investorId)),
         ]);
-        if (rows.error) throw rows.error;
-        if (allocations.error) throw allocations.error;
-        const invested = rows.data
+        const settledIds = new Set(settlements.map((item) => String(item.allocation_id)));
+        const invested = rows
           .filter((item) => CONTRIBUTION_TYPES.includes(item.transaction_type))
           .reduce((sum, item) => sum + Number(item.amount || 0), 0);
-        const returned = rows.data
+        const returned = rows
           .filter((item) => item.transaction_type === "Return")
           .reduce((sum, item) => sum + Number(item.amount || 0), 0);
-        const allocated = allocations.data.reduce((sum, item) => sum + Number(item.allocated_amount || 0), 0);
-        const available = Math.max(invested - returned - allocated, 0);
-        if (payload.amount > available) throw new Error(`Return exceeds the available balance of ${formatMoney(available)}.`);
+        const allocated = allocations
+          .filter((item) => !settledIds.has(String(item.id)))
+          .reduce((sum, item) => sum + Number(item.allocated_amount || 0), 0);
+        const principalWithdrawn = withdrawals.reduce((sum, item) => sum + Number(item.principal_component || 0), 0);
+        const available = Math.max(invested - returned - principalWithdrawn - allocated, 0);
+        if (payload.amount > available) throw new Error(`Principal return exceeds the available balance of ${formatMoney(available)}.`);
       }
 
       return fromRow(await run(table().insert(payload).select("*").single()));
