@@ -203,8 +203,8 @@ export default function InvestorsPage({ investors, events, investorTransactions,
       setProfileError("Enter only the last four digits of the bank account.");
       return;
     }
-    if (editingInvestor && profileForm.status === "Closed" && selectedSummary?.available > 0) {
-      setProfileError("An investor with an outstanding balance cannot be closed.");
+    if (editingInvestor && profileForm.status === "Closed" && (selectedSummary?.available > 0 || selectedSummary?.allocated > 0 || selectedSummary?.interestAvailable > 0)) {
+      setProfileError("An investor with outstanding principal or earned interest cannot be closed.");
       return;
     }
     const saved = await onSaveInvestor({ ...profileForm, id: editingInvestor?.id });
@@ -389,7 +389,7 @@ export default function InvestorsPage({ investors, events, investorTransactions,
                 {selectedSummary.allocations.length ? (
                   <div className="payment-table-wrap">
                     <table className="payment-table">
-                      <thead><tr><th>Event</th><th>Event date</th><th>Event total</th><th>Investor amount</th><th>Return rate</th><th>Expected return</th><th>Action</th></tr></thead>
+                      <thead><tr><th>Event</th><th>Event date</th><th>Event total</th><th>Investor amount</th><th>Return rate</th><th>Interest earned</th><th>Status</th><th>Action</th></tr></thead>
                       <tbody>{selectedSummary.allocations.map((allocation) => {
                         const event = eventById.get(String(allocation.eventId));
                         return <tr key={allocation.id}>
@@ -398,8 +398,9 @@ export default function InvestorsPage({ investors, events, investorTransactions,
                           <td>{formatMoney(allocation.eventBudgetSnapshot)}</td>
                           <td className="payment-amount">{formatMoney(allocation.allocatedAmount)}</td>
                           <td>{Number(allocation.returnPercentage).toLocaleString("en-IN", { maximumFractionDigits: 4 })}%</td>
-                          <td>{formatMoney(allocation.expectedReturnAmount)}</td>
-                          <td><button className="client-action" type="button" onClick={() => openAllocation(allocation)}>Edit terms</button></td>
+                          <td>{formatMoney(allocation.settlement?.interestEarned ?? allocation.expectedReturnAmount)}</td>
+                          <td>{allocation.settlement ? "Settled" : "In progress"}</td>
+                          <td><button className="client-action" type="button" disabled={Boolean(allocation.settlement)} onClick={() => openAllocation(allocation)}>Edit terms</button></td>
                         </tr>;
                       })}</tbody>
                     </table>
