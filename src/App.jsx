@@ -45,6 +45,7 @@ export default function App() {
   const [investorEventSettlements, setInvestorEventSettlements] = useState([]);
   const [investorWithdrawals, setInvestorWithdrawals] = useState([]);
   const [vendors, setVendors] = useState([]);
+  const [eventVendors, setEventVendors] = useState([]);
   const [eventTypes, setEventTypes] = useState([]);
   const [quotations, setQuotations] = useState([]);
   const [activePage, setActivePage] = useState("Overview");
@@ -67,8 +68,8 @@ export default function App() {
     setLoading(true);
     setLoadError("");
     try {
-      const [nextClients, rawEvents, nextTasks, nextPayments, nextVendors, nextEventTypes, nextQuotations, nextExpenses, nextInvestorTransactions, nextInvestors, nextInvestorEventAllocations, nextInvestorEventSettlements, nextInvestorWithdrawals] = await Promise.all([
-        models.clients.list(), models.events.list(), models.tasks.list(), models.payments.list(), models.vendors.list(), models.eventTypes.list(), models.quotations.list(), models.expenses.list(), models.investorTransactions.list(), models.investors.list(), models.investorEventAllocations.list(), models.investorEventAllocations.listSettlements(), models.investorEventAllocations.listWithdrawals(),
+      const [nextClients, rawEvents, nextTasks, nextPayments, nextVendors, nextEventVendors, nextEventTypes, nextQuotations, nextExpenses, nextInvestorTransactions, nextInvestors, nextInvestorEventAllocations, nextInvestorEventSettlements, nextInvestorWithdrawals] = await Promise.all([
+        models.clients.list(), models.events.list(), models.tasks.list(), models.payments.list(), models.vendors.list(), models.eventVendors.list(), models.eventTypes.list(), models.quotations.list(),  models.expenses.list(), models.investorTransactions.list(), models.investors.list(), models.investorEventAllocations.list(), models.investorEventAllocations.listSettlements(), models.investorEventAllocations.listWithdrawals(),
       ]);
       const nextEvents = rawEvents.map((event) => ({
         ...event,
@@ -85,6 +86,7 @@ export default function App() {
       setInvestorEventSettlements(nextInvestorEventSettlements);
       setInvestorWithdrawals(nextInvestorWithdrawals);
       setVendors(nextVendors);
+      setEventVendors(nextEventVendors);
       setEventTypes(nextEventTypes);
       setQuotations(nextQuotations);
     } catch (error) {
@@ -112,7 +114,7 @@ export default function App() {
       setLoadError("");
       if (nextSession) loadWorkspace();
       else {
-        setClients([]); setEvents([]); setTasks([]); setPayments([]); setExpenses([]); setInvestorTransactions([]); setInvestors([]); setInvestorEventAllocations([]); setInvestorEventSettlements([]); setInvestorWithdrawals([]); setVendors([]); setEventTypes([]); setQuotations([]);
+        setClients([]); setEvents([]); setTasks([]); setPayments([]); setExpenses([]); setInvestorTransactions([]); setInvestors([]); setInvestorEventAllocations([]); setInvestorEventSettlements([]); setInvestorWithdrawals([]); setVendors([]); setEventVendors([]); setEventTypes([]); setQuotations([]);
       }
     });
     return () => { active = false; subscription.unsubscribe(); };
@@ -163,6 +165,43 @@ export default function App() {
       setInvestorEventSettlements(nextSettlements);
       notify("Event updated"); return saved;
     } catch (error) { notify(error.message || "Could not update event"); }
+  };
+
+  const addVendorToEvent = async (data) => {
+    let newlyCreatedVendor = null;
+    try {
+      const vendor = data.vendorData
+        ? await models.vendors.create(data.vendorData)
+        : vendors.find((item) => String(item.id) === String(data.vendorId));
+      if (!vendor) throw new Error("Select a vendor first.");
+      if (data.vendorData) {
+        newlyCreatedVendor = vendor;
+        setVendors((current) => [vendor, ...current]);
+      }
+      const saved = await models.eventVendors.create({
+        eventId: data.eventId,
+        vendorId: vendor.id,
+        service: data.service || vendor.service,
+        agreedCost: data.agreedCost,
+        status: data.status,
+        notes: data.notes,
+      });
+      setEventVendors((current) => [saved, ...current]);
+      notify("Vendor added to event");
+      return saved;
+    } catch (error) {
+      notify(newlyCreatedVendor
+        ? `Vendor saved to the directory, but could not be linked to this event: ${error.message}`
+        : error.message || "Could not add vendor to event");
+    }
+  };
+
+  const removeEventVendor = async (link) => {
+    try {
+      await models.eventVendors.remove(link.id);
+      setEventVendors((current) => current.filter((item) => String(item.id) !== String(link.id)));
+      notify("Vendor removed from event");
+    } catch (error) { notify(error.message || "Could not remove vendor from event"); }
   };
 
   const deleteEvent = async (data) => {
@@ -393,6 +432,10 @@ export default function App() {
               payments={payments.filter((payment) => String(payment.eventId) === String(eventForOverview.id))}
               expenses={expenses.filter((expense) => String(expense.eventId) === String(eventForOverview.id))}
               quotations={quotations.filter((quotation) => String(quotation.eventId) === String(eventForOverview.id))}
+              vendors={vendors}
+              eventVendors={eventVendors.filter((link) => String(link.eventId) === String(eventForOverview.id))}
+              onAddVendorToEvent={addVendorToEvent}
+              onRemoveEventVendor={removeEventVendor}
               onBack={() => setSelectedEventId(null)}
               onEdit={() => { setEditingEvent(eventForOverview); setModalOpen(true); }}
             />
