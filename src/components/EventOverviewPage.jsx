@@ -5,8 +5,11 @@ const formatDate = (value) => value
   ? new Date(`${value}T12:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })
   : "Date not set";
 
-export default function EventOverviewPage({ event, client, payments, expenses, quotations, onBack, onEdit }) {
+export default function EventOverviewPage({ event, client, payments, expenses, quotations, vendors, eventVendors, onAddVendorToEvent, onRemoveEventVendor, onBack, onEdit }) {
   const [activeTab, setActiveTab] = useState("Overview");
+  const [vendorFormOpen, setVendorFormOpen] = useState(false);
+  const [vendorMode, setVendorMode] = useState(vendors.length ? "existing" : "new");
+  const [vendorForm, setVendorForm] = useState({ vendorId: "", name: "", service: "", contactName: "", phone: "", email: "", agreedCost: "", status: "Planning", notes: "" });
   const totalCost = Number(event.budget) || 0;
   const totalPaid = payments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
   const totalExpenses = expenses.reduce((sum, expense) => sum + (Number(expense.amount) || 0), 0);
@@ -16,9 +19,30 @@ export default function EventOverviewPage({ event, client, payments, expenses, q
   const formatAmount = (value) => Number(value) === 0 ? "₹0" : formatMoney(value);
   const sortedPayments = [...payments].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
   const sortedQuotations = [...quotations].sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+  const vendorById = new Map(vendors.map((vendor) => [String(vendor.id), vendor]));
+  const formatAmount = (value) => Number(value) === 0 ? "₹0" : formatMoney(value);
+  const updateVendorForm = (field) => (inputEvent) => setVendorForm((current) => ({ ...current, [field]: inputEvent.target.value }));
+  const addVendor = async (submitEvent) => {
+    submitEvent.preventDefault();
+    const selectedVendor = vendors.find((vendor) => String(vendor.id) === String(vendorForm.vendorId));
+    const result = await onAddVendorToEvent({
+      eventId: event.id,
+      vendorId: vendorMode === "existing" ? vendorForm.vendorId : "",
+      vendorData: vendorMode === "new" ? { name: vendorForm.name, service: vendorForm.service, contactName: vendorForm.contactName, phone: vendorForm.phone, email: vendorForm.email, status: "Active" } : null,
+      service: vendorForm.service || selectedVendor?.service || "",
+      agreedCost: Number(vendorForm.agreedCost) || 0,
+      status: vendorForm.status,
+      notes: vendorForm.notes,
+    });
+    if (result) {
+      setVendorFormOpen(false);
+      setVendorForm({ vendorId: "", name: "", service: "", contactName: "", phone: "", email: "", agreedCost: "", status: "Planning", notes: "" });
+    }
+  };
 
   const tabs = [
     { name: "Overview", count: null },
+    { name: "Vendors", count: eventVendors.length },
     { name: "Payments", count: payments.length },
     { name: "Quotations", count: quotations.length },
   ];
@@ -81,6 +105,27 @@ export default function EventOverviewPage({ event, client, payments, expenses, q
                 {client?.notes && <div className="client-info-item client-info-notes"><span>Client notes</span><strong>{client.notes}</strong></div>}
               </div>
             </div>
+          </div>
+        ) : activeTab === "Vendors" ? (
+          <div id="event-panel-vendors" className="client-tab-content" role="tabpanel" aria-labelledby="event-tab-vendors">
+            <div className="client-tab-heading"><div><h2>Event vendors</h2><p>Vendors assigned to this event and their agreed costs.</p></div><button className="primary" type="button" onClick={() => setVendorFormOpen((open) => !open)}><span className="plus">+</span>{vendorFormOpen ? "Close form" : "Add vendor"}</button></div>
+            {vendorFormOpen && <form className="client-profile-panel" onSubmit={addVendor}>
+              <div className="form-grid">
+                <div className="field full"><label>Vendor source</label><div className="top-actions"><button className={vendorMode === "existing" ? "primary" : "secondary"} type="button" onClick={() => setVendorMode("existing")}>Choose existing vendor</button><button className={vendorMode === "new" ? "primary" : "secondary"} type="button" onClick={() => setVendorMode("new")}>Create new vendor</button></div></div>
+                {vendorMode === "existing" ? <div className="field full"><label htmlFor="event-vendor-select">Vendor *</label><select id="event-vendor-select" className="control" value={vendorForm.vendorId} onChange={(inputEvent) => { const vendor = vendors.find((item) => String(item.id) === inputEvent.target.value); setVendorForm((current) => ({ ...current, vendorId: inputEvent.target.value, service: vendor?.service || "" })); }} required><option value="">Select a vendor</option>{vendors.filter((vendor) => vendor.status === "Active" && !eventVendors.some((link) => String(link.vendorId) === String(vendor.id))).map((vendor) => <option key={vendor.id} value={vendor.id}>{vendor.name} · {vendor.service}</option>)}</select>{!vendors.some((vendor) => vendor.status === "Active" && !eventVendors.some((link) => String(link.vendorId) === String(vendor.id))) && <small className="modal-subtitle">No unassigned active vendors are available. Create a new vendor or add one in the Vendors workspace.</small>}</div> : <>
+                  <div className="field"><label htmlFor="event-vendor-name">Vendor name *</label><input id="event-vendor-name" className="control" value={vendorForm.name} onChange={updateVendorForm("name")} required /></div>
+                  <div className="field"><label htmlFor="event-vendor-service">Service *</label><input id="event-vendor-service" className="control" value={vendorForm.service} onChange={updateVendorForm("service")} placeholder="Catering, decor, photography" required /></div>
+                  <div className="field"><label htmlFor="event-vendor-contact">Contact name</label><input id="event-vendor-contact" className="control" value={vendorForm.contactName} onChange={updateVendorForm("contactName")} /></div>
+                  <div className="field"><label htmlFor="event-vendor-phone">Phone</label><input id="event-vendor-phone" className="control" value={vendorForm.phone} onChange={updateVendorForm("phone")} /></div>
+                  <div className="field full"><label htmlFor="event-vendor-email">Email</label><input id="event-vendor-email" type="email" className="control" value={vendorForm.email} onChange={updateVendorForm("email")} /></div>
+                </>}
+                <div className="field"><label htmlFor="event-vendor-cost">Agreed cost (₹)</label><input id="event-vendor-cost" type="number" min="0" step="0.01" className="control" value={vendorForm.agreedCost} onChange={updateVendorForm("agreedCost")} /></div>
+                <div className="field"><label htmlFor="event-vendor-status">Status</label><select id="event-vendor-status" className="control" value={vendorForm.status} onChange={updateVendorForm("status")}><option>Planning</option><option>Confirmed</option><option>Completed</option><option>Cancelled</option></select></div>
+                <div className="field full"><label htmlFor="event-vendor-notes">Notes</label><textarea id="event-vendor-notes" className="control quotation-textarea" value={vendorForm.notes} onChange={updateVendorForm("notes")} /></div>
+              </div>
+              <div className="modal-actions"><button className="secondary" type="button" onClick={() => setVendorFormOpen(false)}>Cancel</button><button className="primary" type="submit">Add to event</button></div>
+            </form>}
+            {eventVendors.length ? <div className="payment-table-wrap"><table className="payment-table"><thead><tr><th>Vendor</th><th>Service</th><th>Agreed cost</th><th>Status</th><th>Contact</th><th>Notes</th><th>Action</th></tr></thead><tbody>{eventVendors.map((link) => { const vendor = vendorById.get(String(link.vendorId)); return <tr key={link.id}><td>{vendor?.name || "Vendor"}</td><td>{link.service || vendor?.service || "—"}</td><td className="payment-amount">{formatAmount(link.agreedCost)}</td><td>{link.status}</td><td>{vendor?.phone || vendor?.email || "—"}</td><td>{link.notes || "—"}</td><td><button className="client-action" type="button" onClick={() => onRemoveEventVendor(link)}>Remove</button></td></tr>; })}</tbody></table></div> : !vendorFormOpen && <div className="empty detail-empty">No vendors are assigned to this event yet.</div>}
           </div>
         ) : activeTab === "Payments" ? (
           <div id="event-panel-payments" className="client-tab-content" role="tabpanel" aria-labelledby="event-tab-payments">
