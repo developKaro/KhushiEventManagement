@@ -142,7 +142,7 @@ export default function EventOverviewPage({ event, client, payments, expenses, q
                   <div className="field"><label htmlFor="event-vendor-phone">Phone</label><input id="event-vendor-phone" className="control" value={vendorForm.phone} onChange={updateVendorForm("phone")} /></div>
                   <div className="field full"><label htmlFor="event-vendor-email">Email</label><input id="event-vendor-email" type="email" className="control" value={vendorForm.email} onChange={updateVendorForm("email")} /></div>
                 </>}
-                <div className="field"><label htmlFor="event-vendor-cost">Agreed amount (₹)</label><input id="event-vendor-cost" type="number" min="0" step="0.01" className="control" value={vendorForm.agreedCost} onChange={updateVendorForm("agreedCost")} /></div>
+                <div className="field"><label htmlFor="event-vendor-cost">Agreed amount (₹) *</label><input id="event-vendor-cost" type="number" min="0.01" step="0.01" className="control" value={vendorForm.agreedCost} onChange={updateVendorForm("agreedCost")} required /></div>
                 <div className="field"><label htmlFor="event-vendor-status">Status</label><select id="event-vendor-status" className="control" value={vendorForm.status} onChange={updateVendorForm("status")}><option>Planning</option><option>Confirmed</option><option>Completed</option><option>Cancelled</option></select></div>
                 <div className="field full"><label htmlFor="event-vendor-notes">Notes</label><textarea id="event-vendor-notes" className="control quotation-textarea" value={vendorForm.notes} onChange={updateVendorForm("notes")} /></div>
               </div>
