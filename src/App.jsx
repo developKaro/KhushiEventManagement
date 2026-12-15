@@ -51,6 +51,7 @@ export default function App() {
   const [selectedEventId, setSelectedEventId] = useState(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
+  const [editingEvent, setEditingEvent] = useState(null);
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("All events");
   const [toastMessage, setToastMessage] = useState("");
@@ -379,7 +380,7 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <Sidebar activePage={activePage} isOpen={menuOpen} onNavigate={navigate} onCloseMenu={() => setMenuOpen(false)} onCreateEvent={() => setModalOpen(true)} />
+      <Sidebar activePage={activePage} isOpen={menuOpen} onNavigate={navigate} onCloseMenu={() => setMenuOpen(false)} onCreateEvent={() => { setEditingEvent(null); setModalOpen(true); }} />
       <main className="main">
         <Topbar page={activePage} onMenuToggle={() => setMenuOpen((open) => !open)} onNotify={() => notify("You're all caught up on notifications")} onSignOut={() => supabase.auth.signOut()} />
         <div className="content">
@@ -392,6 +393,7 @@ export default function App() {
               payments={payments.filter((payment) => String(payment.eventId) === String(eventForOverview.id))}
               quotations={quotations.filter((quotation) => String(quotation.eventId) === String(eventForOverview.id))}
               onBack={() => setSelectedEventId(null)}
+              onEdit={() => { setEditingEvent(eventForOverview); setModalOpen(true); }}
             />
           ) : activePage === "Events" ? (
             <EventsPage
@@ -400,7 +402,7 @@ export default function App() {
               payments={payments}
               currentYear={currentYear}
               onOpenEvent={setSelectedEventId}
-              onCreateEvent={() => setModalOpen(true)}
+              onCreateEvent={() => { setEditingEvent(null); setModalOpen(true); }}
             />
           ) : activePage === "Vendors" ? (
             <section className="client-details-page vendor-directory-page">
@@ -467,7 +469,14 @@ export default function App() {
           </>}
         </div>
       </main>
-      <CreateEventModal open={modalOpen} clients={clients} eventTypes={eventTypes} onClose={() => setModalOpen(false)} onSave={(data) => saveEvent(data, true)} />
+      <CreateEventModal
+        open={modalOpen}
+        event={editingEvent}
+        clients={clients}
+        eventTypes={eventTypes}
+        onClose={() => { setModalOpen(false); setEditingEvent(null); }}
+        onSave={(data) => editingEvent ? updateEvent(data) : saveEvent(data, true)}
+      />
       <Toast message={toastMessage} />
     </div>
   );
