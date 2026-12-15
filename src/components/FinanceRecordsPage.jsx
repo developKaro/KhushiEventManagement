@@ -19,6 +19,8 @@ export default function FinanceRecordsPage({
   investors,
   expenses,
   investorTransactions,
+  investorEventSettlements = [],
+  investorWithdrawals = [],
   onNavigate,
   onSaveExpense,
   onDeleteExpense,
@@ -32,7 +34,10 @@ export default function FinanceRecordsPage({
 
   const invested = investorTransactions.filter((item) => (item.transactionType === "Investment" || item.transactionType === "Top-up")).reduce((sum, item) => sum + Number(item.amount || 0), 0);
   const returned = investorTransactions.filter((item) => item.transactionType === "Return").reduce((sum, item) => sum + Number(item.amount || 0), 0);
-  const returnable = Math.max(invested - returned, 0);
+  const principalWithdrawn = investorWithdrawals.reduce((sum, item) => sum + Number(item.principalComponent || 0), 0);
+  const interestEarned = investorEventSettlements.reduce((sum, item) => sum + Number(item.interestEarned || 0), 0);
+  const interestWithdrawn = investorWithdrawals.reduce((sum, item) => sum + Number(item.interestComponent || 0), 0);
+  const returnable = Math.max(invested - returned - principalWithdrawn + interestEarned - interestWithdrawn, 0);
   const totalExpenses = expenses.reduce((sum, item) => sum + Number(item.amount || 0), 0);
 
   const eventNames = useMemo(() => new Map(events.map((event) => [String(event.id), event.name])), [events]);
@@ -101,21 +106,14 @@ export default function FinanceRecordsPage({
     const key = selectedInvestor.name.trim().toLowerCase();
     const group = investorGroups.get(key) || { invested: 0, returned: 0 };
     const currentAmount = editingRecord ? Number(editingRecord.amount || 0) : 0;
-    if (form.transactionType === "Return") {
+    if (form.transactionType !== "Return") {
       const otherInvested = group.invested - (editingRecord?.transactionType === "Investment" ? currentAmount : 0);
       const otherReturned = group.returned - (editingRecord?.transactionType === "Return" ? currentAmount : 0);
-      if (amount > otherInvested - otherReturned) {
-        setError(`Return amount exceeds this investor’s available balance of ${formatMoney(Math.max(otherInvested - otherReturned, 0))}.`);
-        return;
-      }
-    } else {
-      const otherInvested = group.invested - (editingRecord?.transactionType === "Investment" ? currentAmount : 0);
-      if (otherInvested + amount < group.returned - (editingRecord?.transactionType === "Return" ? currentAmount : 0)) {
-        setError("Investment amount cannot be lower than the amount already returned.");
+      if (otherInvested + amount < otherReturned) {
+        setError("Investment amount cannot be below the amount already returned.");
         return;
       }
     }
-
     const saved = await onSaveInvestorTransaction({ ...form, investorId: selectedInvestor.id, investorName: selectedInvestor.name, amount });
     if (saved) closeModal();
   };
@@ -133,9 +131,10 @@ export default function FinanceRecordsPage({
 
       <div className="client-summary-row finance-summary-row">
         <div className="client-summary"><span>Recorded expenses</span><strong>{formatMoney(totalExpenses)}</strong></div>
-        <div className="client-summary"><span>Investor investment</span><strong>{formatMoney(invested)}</strong></div>
-        <div className="client-summary"><span>Returned to investors</span><strong>{formatMoney(returned)}</strong></div>
-        <div className="client-summary"><span>Investor returnable</span><strong>{formatMoney(returnable)}</strong></div>
+        <div className="client-summary"><span>Investor principal invested</span><strong>{formatMoney(invested)}</strong></div>
+        <div className="client-summary"><span>Principal returned</span><strong>{formatMoney(returned + principalWithdrawn)}</strong></div>
+        <div className="client-summary"><span>Interest earned</span><strong>{formatMoney(interestEarned)}</strong></div>
+        <div className="client-summary"><span>Investor balance due</span><strong>{formatMoney(returnable)}</strong></div>
       </div>
 
       <section className="panel client-tabs-panel">
@@ -165,7 +164,7 @@ export default function FinanceRecordsPage({
           </div>
         ) : (
           <div className="client-tab-content">
-            <div className="client-tab-heading"><div><h2>Investor funds</h2><p>Record investments and repayments. Returnable is investment less returns.</p></div><button className="primary" type="button" onClick={() => investors.length ? startAdd("investor") : onNavigate("Investors")}><span className="plus">+</span>{investors.length ? "Record transaction" : "Add investor"}</button></div>
+            <div className="client-tab-heading"><div><h2>Investor funds</h2><p>Event completion releases allocated principal and records interest earned.</p></div><button className="primary" type="button" onClick={() => investors.length ? startAdd("investor") : onNavigate("Investors")}><span className="plus">+</span>{investors.length ? "Record transaction" : "Add investor"}</button></div>
             {investorTransactions.length ? (
               <div className="payment-table-wrap"><table className="payment-table">
                 <thead><tr><th>Date</th><th>Investor</th><th>Transaction</th><th>Event</th><th>Notes</th><th>Amount</th></tr></thead>
@@ -173,7 +172,7 @@ export default function FinanceRecordsPage({
                   <tr key={item.id}><td>{displayDate(item.transactionDate)}</td><td>{item.investorName}</td><td><span className={`quotation-status ${item.transactionType === "Return" ? "status-rejected" : "status-confirmed"}`}>{item.transactionType}</span></td><td>{eventNames.get(String(item.eventId)) || "General"}</td><td>{item.notes || "—"}</td><td className="payment-amount">{formatMoney(item.amount)}</td></tr>
                 ))}</tbody>
               </table></div>
-            ) : <div className="empty detail-empty">{investors.length ? "No investor transactions yet. Record an investment to track the amount returnable." : <>Add an investor profile before recording investor funds. <button type="button" className="client-action" onClick={() => onNavigate("Investors")}>Open Investors</button></>}</div>}
+            ) : <div className="empty detail-empty">{investors.length ? "No investor transactions yet. Record an investment to track the investor balance." : <>Add an investor profile before recording investor funds. <button type="button" className="client-action" onClick={() => onNavigate("Investors")}>Open Investors</button></>}</div>}
           </div>
         )}
       </section>
