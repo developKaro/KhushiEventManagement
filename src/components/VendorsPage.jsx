@@ -136,7 +136,7 @@ export default function VendorsPage({ vendors, events, eventVendors, expenses = 
 
         <section className="panel clients-panel">
           <div className="panel-head clients-head"><div><div className="panel-title">Assigned events</div><div className="panel-sub">Agreed amounts and payments for each event.</div></div></div>
-          {selectedAssignments.length ? <div className="payment-table-wrap"><table className="payment-table">
+          {selectedAssignments.length ? <div className="payment-table-wrap"><table className="payment-table vendor-events-table">
             <thead><tr><th>Event</th><th>Date</th><th>Event status</th><th>Agreed</th><th>Paid</th><th>Pending</th><th>Assignment</th></tr></thead>
             <tbody>{selectedAssignments.map((link) => {
               const event = eventById.get(String(link.eventId));
@@ -149,7 +149,7 @@ export default function VendorsPage({ vendors, events, eventVendors, expenses = 
 
         <section className="panel clients-panel">
           <div className="panel-head clients-head"><div><div className="panel-title">Payment history</div><div className="panel-sub">Vendor payments recorded as event expenses.</div></div></div>
-          {linkedExpenses.length || otherVendorExpenses.length ? <div className="payment-table-wrap"><table className="payment-table">
+          {linkedExpenses.length || otherVendorExpenses.length ? <div className="payment-table-wrap"><table className="payment-table vendor-payments-table">
             <thead><tr><th>Date</th><th>Event</th><th>Description</th><th>Category</th><th>Notes</th><th>Amount</th></tr></thead>
             <tbody>{[...linkedExpenses, ...otherVendorExpenses].sort((a, b) => String(b.expenseDate || "").localeCompare(String(a.expenseDate || ""))).map((expense) => <tr key={expense.id}><td>{formatDate(expense.expenseDate)}</td><td>{eventById.get(String(expense.eventId))?.name || "General"}</td><td>{expense.description || "Vendor payment"}</td><td>{expense.category || "—"}</td><td>{expense.notes || "—"}</td><td className="payment-amount">{formatMoney(expense.amount)}</td></tr>)}</tbody>
           </table></div> : <div className="empty detail-empty">No payments or vendor expenses have been recorded yet.</div>}
@@ -185,7 +185,7 @@ export default function VendorsPage({ vendors, events, eventVendors, expenses = 
           </div>
         </div>
 
-        {filtered.length ? <div className="payment-table-wrap"><table className="payment-table">
+        {filtered.length ? <div className="payment-table-wrap"><table className="payment-table vendor-directory-table">
           <thead><tr><th>Vendor</th><th>Service</th><th>Contact</th><th>Events</th><th>Agreed</th><th>Paid</th><th>Pending</th><th>Status</th><th>Actions</th></tr></thead>
           <tbody>{filtered.map((vendor) => {
             const assignments = eventVendors.filter((link) => String(link.vendorId) === String(vendor.id));
