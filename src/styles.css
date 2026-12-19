@@ -427,3 +427,70 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
   .dashboard-metric-heading { display: grid; gap: 4px; }
   .dashboard-metric-section .stats { grid-template-columns: 1fr; }
 }
+
+/* Vendor workspace layout */
+.vendor-directory-page { min-width: 0; }
+.vendor-directory-page .detail-summary-grid { grid-template-columns: repeat(auto-fit, minmax(165px, 1fr)); }
+.vendor-directory-page .detail-summary-card { min-width: 0; }
+.vendor-directory-page .detail-summary-card strong { overflow-wrap: anywhere; }
+.vendor-directory-page .pending-summary { background: #fff8eb; border-color: #e8cf9d; }
+.vendor-directory-page .clients-panel { min-width: 0; }
+.vendor-directory-page .payment-table td { vertical-align: top; overflow-wrap: anywhere; }
+.vendor-directory-page .client-profile-panel { min-width: 0; }
+@media (max-width: 1100px) {
+  .vendor-directory-page .vendor-directory-table,
+  .vendor-directory-page .vendor-directory-table tbody,
+  .vendor-directory-page .vendor-directory-table tr,
+  .vendor-directory-page .vendor-directory-table td { display: block; }
+  .vendor-directory-page .vendor-directory-table thead,
+  .vendor-directory-page .vendor-events-table thead,
+  .vendor-directory-page .vendor-payments-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .vendor-directory-page .vendor-directory-table tbody { display: grid; gap: 12px; padding: 12px 16px 16px; }
+  .vendor-directory-page .vendor-directory-table tr { border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; }
+  .vendor-directory-page .vendor-directory-table td { border: 0; padding: 6px 0; }
+  .vendor-directory-page .vendor-directory-table td:first-child { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+  .vendor-directory-page .vendor-directory-table td:not(:first-child) { display: grid; grid-template-columns: 100px minmax(0, 1fr); gap: 8px; }
+  .vendor-directory-page .vendor-directory-table td:not(:first-child)::before { color: var(--muted); font-size: 11px; font-weight: 600; }
+  .vendor-directory-page .vendor-directory-table td:nth-child(2)::before { content: "Service"; }
+  .vendor-directory-page .vendor-directory-table td:nth-child(3)::before { content: "Contact"; }
+  .vendor-directory-page .vendor-directory-table td:nth-child(4)::before { content: "Events"; }
+  .vendor-directory-page .vendor-directory-table td:nth-child(5)::before { content: "Agreed"; }
+  .vendor-directory-page .vendor-directory-table td:nth-child(6)::before { content: "Paid"; }
+  .vendor-directory-page .vendor-directory-table td:nth-child(7)::before { content: "Pending"; }
+  .vendor-directory-page .vendor-directory-table td:nth-child(8)::before { content: "Status"; }
+  .vendor-directory-page .vendor-directory-table td:nth-child(9)::before { content: "Actions"; }
+  .vendor-directory-page .vendor-directory-table .record-actions { justify-content: flex-start; }
+}
+@media (max-width: 760px) {
+  .vendor-directory-page .detail-summary-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .vendor-directory-page .detail-summary-card { display: grid; align-items: start; }
+  .vendor-directory-page .vendor-events-table,
+  .vendor-directory-page .vendor-payments-table,
+  .vendor-directory-page .vendor-events-table tbody,
+  .vendor-directory-page .vendor-payments-table tbody,
+  .vendor-directory-page .vendor-events-table tr,
+  .vendor-directory-page .vendor-payments-table tr,
+  .vendor-directory-page .vendor-events-table td,
+  .vendor-directory-page .vendor-payments-table td { display: block; }
+  .vendor-directory-page .vendor-events-table tbody,
+  .vendor-directory-page .vendor-payments-table tbody { display: grid; gap: 10px; padding: 12px; }
+  .vendor-directory-page .vendor-events-table tr,
+  .vendor-directory-page .vendor-payments-table tr { border: 1px solid var(--line); border-radius: 10px; padding: 9px 12px; }
+  .vendor-directory-page .vendor-events-table td,
+  .vendor-directory-page .vendor-payments-table td { border: 0; padding: 5px 0; white-space: normal; }
+  .vendor-directory-page .vendor-events-table td::before,
+  .vendor-directory-page .vendor-payments-table td::before { display: inline-block; min-width: 90px; color: var(--muted); font-size: 11px; font-weight: 600; }
+  .vendor-directory-page .vendor-events-table td:nth-child(1)::before { content: "Event"; }
+  .vendor-directory-page .vendor-events-table td:nth-child(2)::before { content: "Date"; }
+  .vendor-directory-page .vendor-events-table td:nth-child(3)::before { content: "Event status"; }
+  .vendor-directory-page .vendor-events-table td:nth-child(4)::before { content: "Agreed"; }
+  .vendor-directory-page .vendor-events-table td:nth-child(5)::before { content: "Paid"; }
+  .vendor-directory-page .vendor-events-table td:nth-child(6)::before { content: "Pending"; }
+  .vendor-directory-page .vendor-events-table td:nth-child(7)::before { content: "Assignment"; }
+  .vendor-directory-page .vendor-payments-table td:nth-child(1)::before { content: "Date"; }
+  .vendor-directory-page .vendor-payments-table td:nth-child(2)::before { content: "Event"; }
+  .vendor-directory-page .vendor-payments-table td:nth-child(3)::before { content: "Description"; }
+  .vendor-directory-page .vendor-payments-table td:nth-child(4)::before { content: "Category"; }
+  .vendor-directory-page .vendor-payments-table td:nth-child(5)::before { content: "Notes"; }
+  .vendor-directory-page .vendor-payments-table td:nth-child(6)::before { content: "Amount"; }
+}
