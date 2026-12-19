@@ -1,15 +1,17 @@
 import { useMemo, useState } from "react";
 import { formatMoney } from "../utils/formatters.js";
 import { allocationReturn, availablePrincipal, roundMoney } from "../utils/investorFunding.js";
+import VoidAllocationDialog from "./VoidAllocationDialog.jsx";
 
 const emptyForm = () => ({ investorId: "", amount: "", rate: "", notes: "" });
 const money = (value) => Number(value) === 0 ? "₹0" : formatMoney(value);
 
-export default function EventInvestorsTab({ event, investors, transactions, allocations, settlements, withdrawals, onSave, onViewInvestors }) {
+export default function EventInvestorsTab({ event, investors, transactions, allocations, settlements, withdrawals, voidedAllocations, onSave, onVoid, onViewInvestors }) {
   const [editor, setEditor] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [voiding, setVoiding] = useState(null);
   const settlementById = useMemo(() => new Map(settlements.map((item) => [String(item.allocationId), item])), [settlements]);
   const investorById = useMemo(() => new Map(investors.map((item) => [String(item.id), item])), [investors]);
   const eventAllocations = allocations.filter((item) => String(item.eventId) === String(event.id));
@@ -101,9 +103,11 @@ export default function EventInvestorsTab({ event, investors, transactions, allo
           <td className="payment-amount">{money(roundMoney(principal + interestAmount))}</td>
           <td>{settlement ? "Settled" : "In progress"}</td>
           <td><button className="client-action" type="button" disabled={Boolean(settlement) || !canAllocate || Boolean(editor) || investorById.get(String(item.investorId))?.status !== "Active"}
-            onClick={() => open(item)}>Edit terms</button></td></tr>;
+            onClick={() => open(item)}>Edit terms</button> <button className="client-action danger-action" type="button" disabled={Boolean(settlement) || event.status === "Completed" || Boolean(editor)} onClick={() => setVoiding(item)}>Delete</button></td></tr>;
       })}</tbody>
     </table></div> : !editor && <div className="empty detail-empty">No investor contributions have been allocated to this event.</div>}
     <p className="modal-subtitle">Principal returns to the investor’s available balance when the event settles. Actual withdrawals are recorded in the investor profile.</p>
+    {voidedAllocations.length > 0 && <details className="client-profile-panel"><summary>Deleted contribution history</summary>{voidedAllocations.map((item) => <p key={item.id}>{investorById.get(String(item.investorId))?.name || "Investor"} · {money(item.allocatedAmount)} · {item.voidReason}</p>)}</details>}
+    {voiding && <VoidAllocationDialog allocation={voiding} onClose={() => setVoiding(null)} onVoid={onVoid} />}
   </div>;
 }

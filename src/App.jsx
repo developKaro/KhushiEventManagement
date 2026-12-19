@@ -45,6 +45,7 @@ export default function App() {
   const [investorTransactions, setInvestorTransactions] = useState([]);
   const [investors, setInvestors] = useState([]);
   const [investorEventAllocations, setInvestorEventAllocations] = useState([]);
+  const [voidedInvestorEventAllocations, setVoidedInvestorEventAllocations] = useState([]);
   const [investorEventSettlements, setInvestorEventSettlements] = useState([]);
   const [investorWithdrawals, setInvestorWithdrawals] = useState([]);
   const [vendors, setVendors] = useState([]);
@@ -71,8 +72,8 @@ export default function App() {
     setLoading(true);
     setLoadError("");
     try {
-      const [nextClients, rawEvents, nextTasks, nextPayments, nextVendors, nextEventVendors, nextEventTypes, nextQuotations, nextExpenses, nextInvestorTransactions, nextInvestors, nextInvestorEventAllocations, nextInvestorEventSettlements, nextInvestorWithdrawals] = await Promise.all([
-        models.clients.list(), models.events.list(), models.tasks.list(), models.payments.list(), models.vendors.list(), models.eventVendors.list(), models.eventTypes.list(), models.quotations.list(),  models.expenses.list(), models.investorTransactions.list(), models.investors.list(), models.investorEventAllocations.list(), models.investorEventAllocations.listSettlements(), models.investorEventAllocations.listWithdrawals(),
+      const [nextClients, rawEvents, nextTasks, nextPayments, nextVendors, nextEventVendors, nextEventTypes, nextQuotations, nextExpenses, nextInvestorTransactions, nextInvestors, nextInvestorEventAllocations, nextInvestorEventSettlements, nextInvestorWithdrawals, nextVoidedAllocations] = await Promise.all([
+        models.clients.list(), models.events.list(), models.tasks.list(), models.payments.list(), models.vendors.list(), models.eventVendors.list(), models.eventTypes.list(), models.quotations.list(),  models.expenses.list(), models.investorTransactions.list(), models.investors.list(), models.investorEventAllocations.list(), models.investorEventAllocations.listSettlements(), models.investorEventAllocations.listWithdrawals(), models.investorEventAllocations.listVoided(),
       ]);
       const nextEvents = rawEvents.map((event) => ({
         ...event,
@@ -86,6 +87,7 @@ export default function App() {
       setInvestorTransactions(nextInvestorTransactions);
       setInvestors(nextInvestors);
       setInvestorEventAllocations(nextInvestorEventAllocations);
+      setVoidedInvestorEventAllocations(nextVoidedAllocations);
       setInvestorEventSettlements(nextInvestorEventSettlements);
       setInvestorWithdrawals(nextInvestorWithdrawals);
       setVendors(nextVendors);
@@ -117,7 +119,7 @@ export default function App() {
       setLoadError("");
       if (nextSession) loadWorkspace();
       else {
-        setClients([]); setEvents([]); setTasks([]); setPayments([]); setExpenses([]); setInvestorTransactions([]); setInvestors([]); setInvestorEventAllocations([]); setInvestorEventSettlements([]); setInvestorWithdrawals([]); setVendors([]); setEventVendors([]); setEventTypes([]); setQuotations([]);
+        setClients([]); setEvents([]); setTasks([]); setPayments([]); setExpenses([]); setInvestorTransactions([]); setInvestors([]); setInvestorEventAllocations([]); setVoidedInvestorEventAllocations([]); setInvestorEventSettlements([]); setInvestorWithdrawals([]); setVendors([]); setEventVendors([]); setEventTypes([]); setQuotations([]);
       }
     });
     return () => { active = false; subscription.unsubscribe(); };
@@ -335,6 +337,16 @@ export default function App() {
     } catch (error) { notify(error.message || "Could not save event allocation"); }
   };
 
+  const voidInvestorEventAllocation = async (allocation, reason) => {
+    try {
+      const saved = await models.investorEventAllocations.voidAllocation(allocation.id, reason);
+      setInvestorEventAllocations((current) => current.filter((item) => String(item.id) !== String(saved.id)));
+      setVoidedInvestorEventAllocations((current) => [saved, ...current]);
+      notify("Contribution deleted and principal released");
+      return saved;
+    } catch (error) { notify(error.message || "Could not delete contribution"); }
+  };
+
   const saveInvestorWithdrawal = async (data) => {
     try {
       const saved = await models.investorEventAllocations.createWithdrawal(data);
@@ -473,6 +485,8 @@ export default function App() {
               investorEventSettlements={investorEventSettlements}
               investorWithdrawals={investorWithdrawals}
               onSaveInvestorEventAllocation={saveInvestorEventAllocation}
+              onVoidInvestorEventAllocation={voidInvestorEventAllocation}
+              voidedInvestorEventAllocations={voidedInvestorEventAllocations}
               onViewInvestors={() => navigate("Investors")}
               onAddPayment={addPayment}
               onUpdatePayment={updatePayment}
@@ -513,6 +527,8 @@ export default function App() {
               onLoadAudit={loadInvestorAudit}
               onSaveInvestorTransaction={saveInvestorTransaction}
               onSaveInvestorEventAllocation={saveInvestorEventAllocation}
+              onVoidInvestorEventAllocation={voidInvestorEventAllocation}
+              voidedAllocations={voidedInvestorEventAllocations}
               onSaveInvestorWithdrawal={saveInvestorWithdrawal}
             />
           ) : activePage === "Budget & payments" ? (

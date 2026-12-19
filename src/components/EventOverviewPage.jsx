@@ -8,7 +8,7 @@ const formatDate = (value) => value
   ? new Date(`${value}T12:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })
   : "Date not set";
 
-export default function EventOverviewPage({ event, client, payments, expenses, quotations, vendors, eventVendors, onAddVendorToEvent, onRecordVendorPayment, onRemoveEventVendor, investors, investorTransactions, investorEventAllocations, investorEventSettlements, investorWithdrawals, onSaveInvestorEventAllocation, onViewInvestors, onAddPayment, onUpdatePayment, onDeletePayment, onBack, onEdit }) {
+export default function EventOverviewPage({ event, client, payments, expenses, quotations, vendors, eventVendors, onAddVendorToEvent, onRecordVendorPayment, onRemoveEventVendor, investors, investorTransactions, investorEventAllocations, investorEventSettlements, investorWithdrawals, onSaveInvestorEventAllocation, onVoidInvestorEventAllocation, voidedInvestorEventAllocations, onViewInvestors, onAddPayment, onUpdatePayment, onDeletePayment, onBack, onEdit }) {
   const [activeTab, setActiveTab] = useState("Overview");
   const [paymentEditor, setPaymentEditor] = useState(null);
   const paymentEvents = useMemo(() => [event], [event]);
@@ -191,7 +191,7 @@ export default function EventOverviewPage({ event, client, payments, expenses, q
           <div id="event-panel-investors" className="client-tab-content" role="tabpanel" aria-labelledby="event-tab-investors">
             <EventInvestorsTab event={event} investors={investors} transactions={investorTransactions}
               allocations={investorEventAllocations} settlements={investorEventSettlements}
-              withdrawals={investorWithdrawals} onSave={onSaveInvestorEventAllocation} onViewInvestors={onViewInvestors} />
+              withdrawals={investorWithdrawals} voidedAllocations={voidedInvestorEventAllocations.filter((item) => String(item.eventId) === String(event.id))} onSave={onSaveInvestorEventAllocation} onVoid={onVoidInvestorEventAllocation} onViewInvestors={onViewInvestors} />
           </div>
         ) : activeTab === "Payments" ? (
           <div id="event-panel-payments" className="client-tab-content" role="tabpanel" aria-labelledby="event-tab-payments">

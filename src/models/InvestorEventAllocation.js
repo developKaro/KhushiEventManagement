@@ -11,6 +11,8 @@ const fromRow = (row) => row && ({
   allocatedAmount: Number(row.allocated_amount),
   createdAt: row.created_at,
   updatedAt: row.updated_at,
+  voidedAt: row.voided_at,
+  voidReason: row.void_reason,
 });
 
 const toRow = (record) => {
@@ -38,9 +40,19 @@ export function createInvestorEventAllocationModel(supabase) {
 
   return {
     async list({ investorId } = {}) {
-      let query = table().select("*").order("created_at", { ascending: false });
+      let query = table().select("*").is("voided_at", null).order("created_at", { ascending: false });
       if (investorId) query = query.eq("investor_id", requireId(investorId));
       return (await run(query)).map(fromRow);
+    },
+
+    async listVoided() {
+      return (await run(table().select("*").not("voided_at", "is", null).order("voided_at", { ascending: false }))).map(fromRow);
+    },
+
+    async voidAllocation(id, reason) {
+      const allocationId = requireId(id);
+      await run(supabase.rpc("void_investor_event_allocation", { p_allocation_id: allocationId, p_reason: cleanText(reason) }));
+      return fromRow(await run(table().select("*").eq("id", allocationId).single()));
     },
 
     async listSettlements({ investorId } = {}) {
@@ -90,7 +102,9 @@ export function createInvestorEventAllocationModel(supabase) {
     },
 
     async listAudit(investorId) {
-      const allocations = await this.list({ investorId });
+      let query = table().select("id");
+      if (investorId) query = query.eq("investor_id", requireId(investorId));
+      const allocations = await run(query);
       if (!allocations.length) return [];
       return run(supabase.from("investor_event_allocation_audit_logs")
         .select("*")

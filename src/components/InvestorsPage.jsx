@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { formatMoney } from "../utils/formatters.js";
+import VoidAllocationDialog from "./VoidAllocationDialog.jsx";
 
 const today = () => {
   const date = new Date();
@@ -21,7 +22,7 @@ const emptyTransaction = (investorId, investorName) => ({
   transactionDate: today(), eventId: "", notes: "",
 });
 
-export default function InvestorsPage({ investors, events, investorTransactions, investorEventAllocations, investorEventSettlements, investorWithdrawals, onSaveInvestor, onLoadAudit, onSaveInvestorTransaction, onSaveInvestorEventAllocation, onSaveInvestorWithdrawal }) {
+export default function InvestorsPage({ investors, events, investorTransactions, investorEventAllocations, investorEventSettlements, investorWithdrawals, onSaveInvestor, onLoadAudit, onSaveInvestorTransaction, onSaveInvestorEventAllocation, onVoidInvestorEventAllocation, voidedAllocations, onSaveInvestorWithdrawal }) {
   const [query, setQuery] = useState("");
   const [selectedInvestorId, setSelectedInvestorId] = useState(null);
   const [activeTab, setActiveTab] = useState("Overview");
@@ -30,6 +31,7 @@ export default function InvestorsPage({ investors, events, investorTransactions,
   const [profileForm, setProfileForm] = useState(emptyProfile());
   const [transactionForm, setTransactionForm] = useState({});
   const [editingAllocation, setEditingAllocation] = useState(null);
+  const [voidingAllocation, setVoidingAllocation] = useState(null);
   const [allocationForm, setAllocationForm] = useState({});
   const [withdrawalForm, setWithdrawalForm] = useState({});
   const [profileError, setProfileError] = useState("");
@@ -417,12 +419,13 @@ export default function InvestorsPage({ investors, events, investorTransactions,
                           <td>{Number(allocation.returnPercentage).toLocaleString("en-IN", { maximumFractionDigits: 4 })}%</td>
                           <td>{allocation.settlement ? formatMoney(allocation.settlement.interestEarned) : `Expected ${formatMoney(allocation.expectedReturnAmount)}`}</td>
                           <td>{allocation.settlement ? "Settled" : "In progress"}</td>
-                          <td><button className="client-action" type="button" disabled={Boolean(allocation.settlement)} onClick={() => openAllocation(allocation)}>Edit terms</button></td>
+                          <td><button className="client-action" type="button" disabled={Boolean(allocation.settlement)} onClick={() => openAllocation(allocation)}>Edit terms</button> <button className="client-action danger-action" type="button" disabled={Boolean(allocation.settlement) || event?.status === "Completed"} onClick={() => setVoidingAllocation(allocation)}>Delete</button></td>
                         </tr>;
                       })}</tbody>
                     </table>
                   </div>
                 ) : <div className="empty detail-empty">No event allocations yet. Allocate this investor to an event to record the agreed share.</div>}
+                {voidedAllocations.filter((item) => String(item.investorId) === String(selectedSummary.investor.id)).length > 0 && <details className="client-profile-panel"><summary>Deleted contribution history</summary>{voidedAllocations.filter((item) => String(item.investorId) === String(selectedSummary.investor.id)).map((item) => <p key={item.id}>{eventNames.get(String(item.eventId)) || "Event"} · {formatMoney(item.allocatedAmount)} · {item.voidReason}</p>)}</details>}
               </div>
             ) : activeTab === "Transactions" ? (
               <div className="client-tab-content">
@@ -558,6 +561,7 @@ export default function InvestorsPage({ investors, events, investorTransactions,
           </form>
         </div>
       )}
+      {voidingAllocation && <VoidAllocationDialog allocation={voidingAllocation} onClose={() => setVoidingAllocation(null)} onVoid={onVoidInvestorEventAllocation} />}
     </section>
   );
 }
