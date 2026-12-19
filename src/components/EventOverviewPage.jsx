@@ -167,7 +167,7 @@ export default function EventOverviewPage({ event, client, payments, expenses, q
               <div><span>Received</span><strong>{formatAmount(totalPaid)}</strong></div>
               <div className="balance-after"><span>Pending</span><strong>{formatAmount(pending)}</strong></div>
             </div>
-            {!event.clientId && <p className="modal-subtitle">Link a client to this event before recording a payment.</p>
+            {!event.clientId && <p className="modal-subtitle">Link a client to this event before recording a payment.</p>}
             {sortedPayments.length ? (
               <div className="payment-table-wrap">
                 <table className="payment-table">
