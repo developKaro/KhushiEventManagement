@@ -30,10 +30,6 @@ export default function Sidebar({ activePage, isOpen, onNavigate, onCloseMenu })
         aria-label="Close menu"
       />
       <aside className={`sidebar ${isOpen ? "open" : ""}`}>
-        <div className="brand">
-          <img className="brand-logo" src="/logo-transparent.png" alt="Khushi Event Creations" />
-        </div>
-
         {navGroups.map((group) => (
           <div className="nav-group" key={group.label}>
             <div className="nav-label">{group.label}</div>
