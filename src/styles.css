@@ -589,3 +589,64 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline-color:
 .pending-event-link { padding: 0; border: 0; background: transparent; color: var(--pink-dark); font-size: 12px; text-align: left; justify-self: start; }
 .pending-event-link:hover { text-decoration: underline; }
 .pending-vendor-amount { color: var(--pink-dark); font-size: 14px; white-space: nowrap; }
+
+/* Pastel colors from the Khushi logo */
+:root {
+  --ink: #39243c;
+  --muted: #6e5d70;
+  --line: #e7dce8;
+  --paper: #fffdfd;
+  --plum: #402247;
+  --plum-light: #eadcf0;
+  --pink: #e95b91;
+  --pink-dark: #94234f;
+  --coral: #f39b86;
+  --gold: #edb965;
+  --gold-dark: #79501c;
+  --gold-soft: #fff0d3;
+  --rose: #94234f;
+  --rose-soft: #fce0eb;
+  --blue: #5c4481;
+  --blue-soft: #eee3fa;
+  --green: #356348;
+  --green-soft: #e2f2e8;
+  --pastel-blush: #fce3ed;
+  --pastel-peach: #ffe6dc;
+  --pastel-lilac: #f0e5f7;
+  --pastel-butter: #fff1d5;
+  background: #fff7f7;
+  color: var(--ink);
+}
+body { background: #fff7f7; color: var(--ink); }
+.sidebar { background: #f0e3f4; color: var(--ink); border-right: 1px solid #dfcce4; scrollbar-color: #c9aed3 #f0e3f4; }
+.sidebar .nav-label { color: #715878; }
+.sidebar .nav button { color: #49324e; }
+.sidebar .nav button:hover, .sidebar .nav button.active { background: #fbd7e6; color: #61213f; }
+.sidebar .nav button.active { box-shadow: inset 3px 0 #b63669; }
+.sidebar .nav-icon { color: #844768; }
+.sidebar .user-row { border-color: #d8c4df; }
+.sidebar .user-role { color: #715878; }
+.sidebar .avatar { background: #f9cfdf; color: #61213f; }
+.topbar { background: #fbf0f7; border-color: var(--line); }
+.primary { background: #f8c9df; color: #59213b; box-shadow: 0 3px 10px #94375c1a; }
+.primary:hover { background: #f3b3d1; }
+.secondary, .client-action { background: #fff9fc; color: #60435c; border-color: #e6d3e1; }
+.secondary:hover, .client-action:hover { background: #fce4ef; color: var(--pink-dark); }
+.stat, .client-summary, .detail-summary-card, .event-overview-metric { border-color: var(--line); }
+.stat:has(.stat-icon.gold) { background: var(--pastel-butter); }
+.stat:has(.stat-icon.blue) { background: var(--pastel-lilac); }
+.stat:has(.stat-icon.green) { background: var(--green-soft); }
+.stat:has(.stat-icon.rose) { background: var(--pastel-blush); }
+.stat-icon.gold { background: #ffe2a7; color: #79501c; }
+.stat-icon.blue { background: #e3d1f4; color: #5c4481; }
+.stat-icon.green { background: #cce8d7; color: #356348; }
+.stat-icon.rose { background: #f8c6dc; color: #94234f; }
+.panel, .client-profile-panel, .auth-card { background: var(--paper); border-color: var(--line); }
+.panel-head, .client-tab-list, .payment-table th { background: #fbf1f7; }
+.pending-vendors-total, .pending-summary, .vendor-directory-page .pending-summary { background: var(--pastel-peach); color: #783c2d; border-color: #f2cbbd; }
+.detail-summary-card { background: #fff8fb; }
+.client-summary:nth-child(4n+1), .detail-summary-card:nth-child(4n+1) { background: var(--pastel-blush); }
+.client-summary:nth-child(4n+2), .detail-summary-card:nth-child(4n+2) { background: var(--pastel-lilac); }
+.client-summary:nth-child(4n+3), .detail-summary-card:nth-child(4n+3) { background: var(--pastel-butter); }
+.client-summary:nth-child(4n), .detail-summary-card:nth-child(4n) { background: var(--pastel-peach); }
+.auth-screen { background: radial-gradient(circle at top right, #fbd7e6, transparent 45%), linear-gradient(135deg, #f0e5f7, #fff1d5); }
