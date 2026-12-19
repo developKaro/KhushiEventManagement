@@ -37,7 +37,7 @@ export default function AuthPage({ supabase, configured }) {
   return (
     <main className="auth-screen">
       <form className="auth-card" onSubmit={submit}>
-        <div className="eyebrow">Khushi Event Creations</div>
+        <img className="auth-logo" src="/logo-transparent.png" alt="Khushi Event Creations" />
         <h1>{mode === "signin" ? "Welcome back" : mode === "signup" ? "Create your account" : "Reset your password"}</h1>
         <p className="auth-copy">{mode === "forgot" ? "We’ll email you a secure link to choose a new password." : "Sign in to manage your clients, events and payments."}</p>
         {!configured && <div className="auth-alert" role="alert">Supabase is not configured for this deployment. Add the project URL and publishable key in the app environment settings.</div>}

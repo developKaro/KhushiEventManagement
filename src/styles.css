@@ -498,3 +498,50 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 
 .brand { justify-content: center; padding: 0 4px 20px; }
 .brand-logo { display: block; width: 100%; max-width: 200px; height: auto; border-radius: 10px; }
+
+/* Khushi Event Creations brand palette */
+:root {
+  color: #30172e;
+  background: #fff8f5;
+  --ink: #30172e;
+  --muted: #756475;
+  --line: #eadde5;
+  --paper: #fffdfc;
+  --plum: #210b28;
+  --plum-light: #45203f;
+  --pink: #f51b60;
+  --pink-dark: #a9164c;
+  --coral: #fa6855;
+  --gold: #f5b64d;
+  --gold-dark: #925316;
+  --gold-soft: #fff0d4;
+  --green: #38704f;
+  --green-soft: #e6f2e9;
+  --blue: #61528b;
+  --blue-soft: #f0eafa;
+  --rose: #a9164c;
+  --rose-soft: #fce4ed;
+}
+body { background: #fff8f5; color: var(--ink); }
+.sidebar { background: var(--plum); scrollbar-color: #704468 var(--plum); }
+.nav-label { color: #bda7b8; }
+.nav button { color: #e4d5e0; }
+.nav button:hover, .nav button.active { background: var(--plum-light); color: #fff; }
+.nav button.active { box-shadow: inset 3px 0 var(--pink); }
+.nav-icon { color: #ffc467; }
+.help-card { border-color: #65405e; }
+.help-card p, .user-role { color: #c6b3c2; }
+.help-card button { color: #ffc467; }
+.user-row { border-color: #65405e; }
+.avatar { background: #ffd3a0; color: var(--plum); }
+.primary { background: var(--pink-dark); color: white; box-shadow: 0 4px 12px #a9164c26; }
+.primary:hover { background: #86103c; }
+.primary:disabled { opacity: .6; }
+.eyebrow, .text-btn, .client-name-link:hover { color: var(--pink-dark); }
+.client-tab.active::after { background: var(--pink); }
+.client-tab.active { color: var(--pink-dark); }
+button:focus-visible, input:focus-visible, select:focus-visible { outline-color: var(--pink); }
+.auth-screen { background: radial-gradient(circle at top right, #fce4ed, transparent 45%), #fff8f5; }
+.auth-logo { width: 145px; max-width: 100%; height: auto; display: block; margin: 0 auto 4px; }
+.brand { padding: 0 4px 20px; }
+.brand-logo { border-radius: 0; max-width: 200px; }
