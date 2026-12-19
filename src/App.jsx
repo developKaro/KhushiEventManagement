@@ -9,6 +9,7 @@ import FinanceRecordsPage from "./components/FinanceRecordsPage.jsx";
 import InvestorsPage from "./components/InvestorsPage.jsx";
 import EventsPage from "./components/EventsPage.jsx";
 import VendorsPage from "./components/VendorsPage.jsx";
+import TeamPage from "./components/TeamPage.jsx";
 import PasswordRecoveryPage from "./components/PasswordRecoveryPage.jsx";
 import PriorityTasks from "./components/PriorityTasks.jsx";
 import Sidebar from "./components/Sidebar.jsx";
@@ -49,6 +50,7 @@ export default function App() {
   const [investorEventSettlements, setInvestorEventSettlements] = useState([]);
   const [investorWithdrawals, setInvestorWithdrawals] = useState([]);
   const [vendors, setVendors] = useState([]);
+  const [teamMembers, setTeamMembers] = useState([]);
   const [eventVendors, setEventVendors] = useState([]);
   const [eventTypes, setEventTypes] = useState([]);
   const [quotations, setQuotations] = useState([]);
@@ -72,8 +74,8 @@ export default function App() {
     setLoading(true);
     setLoadError("");
     try {
-      const [nextClients, rawEvents, nextTasks, nextPayments, nextVendors, nextEventVendors, nextEventTypes, nextQuotations, nextExpenses, nextInvestorTransactions, nextInvestors, nextInvestorEventAllocations, nextInvestorEventSettlements, nextInvestorWithdrawals, nextVoidedAllocations] = await Promise.all([
-        models.clients.list(), models.events.list(), models.tasks.list(), models.payments.list(), models.vendors.list(), models.eventVendors.list(), models.eventTypes.list(), models.quotations.list(),  models.expenses.list(), models.investorTransactions.list(), models.investors.list(), models.investorEventAllocations.list(), models.investorEventAllocations.listSettlements(), models.investorEventAllocations.listWithdrawals(), models.investorEventAllocations.listVoided(),
+      const [nextClients, rawEvents, nextTasks, nextPayments, nextVendors, nextEventVendors, nextEventTypes, nextQuotations, nextExpenses, nextInvestorTransactions, nextInvestors, nextInvestorEventAllocations, nextInvestorEventSettlements, nextInvestorWithdrawals, nextVoidedAllocations, nextTeamMembers] = await Promise.all([
+        models.clients.list(), models.events.list(), models.tasks.list(), models.payments.list(), models.vendors.list(), models.eventVendors.list(), models.eventTypes.list(), models.quotations.list(),  models.expenses.list(), models.investorTransactions.list(), models.investors.list(), models.investorEventAllocations.list(), models.investorEventAllocations.listSettlements(), models.investorEventAllocations.listWithdrawals(), models.investorEventAllocations.listVoided(), models.teamMembers.list(),
       ]);
       const nextEvents = rawEvents.map((event) => ({
         ...event,
@@ -91,6 +93,7 @@ export default function App() {
       setInvestorEventSettlements(nextInvestorEventSettlements);
       setInvestorWithdrawals(nextInvestorWithdrawals);
       setVendors(nextVendors);
+      setTeamMembers(nextTeamMembers);
       setEventVendors(nextEventVendors);
       setEventTypes(nextEventTypes);
       setQuotations(nextQuotations);
@@ -119,7 +122,7 @@ export default function App() {
       setLoadError("");
       if (nextSession) loadWorkspace();
       else {
-        setClients([]); setEvents([]); setTasks([]); setPayments([]); setExpenses([]); setInvestorTransactions([]); setInvestors([]); setInvestorEventAllocations([]); setVoidedInvestorEventAllocations([]); setInvestorEventSettlements([]); setInvestorWithdrawals([]); setVendors([]); setEventVendors([]); setEventTypes([]); setQuotations([]);
+        setClients([]); setEvents([]); setTasks([]); setPayments([]); setExpenses([]); setInvestorTransactions([]); setInvestors([]); setInvestorEventAllocations([]); setVoidedInvestorEventAllocations([]); setInvestorEventSettlements([]); setInvestorWithdrawals([]); setVendors([]); setTeamMembers([]); setEventVendors([]); setEventTypes([]); setQuotations([]);
       }
     });
     return () => { active = false; subscription.unsubscribe(); };
@@ -211,6 +214,28 @@ export default function App() {
       setEventVendors((current) => current.filter((item) => String(item.id) !== String(link.id)));
       notify("Vendor removed from event");
     } catch (error) { notify(error.message || "Could not remove vendor from event"); }
+  };
+
+  const saveTeamMember = async (data) => {
+    try {
+      const saved = data.id
+        ? await models.teamMembers.update(data.id, data)
+        : await models.teamMembers.create(data);
+      setTeamMembers((current) => data.id
+        ? current.map((item) => item.id === saved.id ? saved : item)
+        : [...current, saved]);
+      notify(data.id ? "Team member updated" : "Team member added");
+      return saved;
+    } catch (error) { notify(error.message || "Could not save team member"); }
+  };
+
+  const deleteTeamMember = async (member) => {
+    try {
+      await models.teamMembers.remove(member.id);
+      setTeamMembers((current) => current.filter((item) => item.id !== member.id));
+      notify("Team member deleted");
+      return true;
+    } catch (error) { notify(error.message || "Could not delete team member"); }
   };
 
   const saveVendor = async (data) => {
@@ -506,6 +531,8 @@ export default function App() {
               onEditEvent={(event) => { setEditingEvent(event); setModalOpen(true); }}
               onCreateEvent={() => { setEditingEvent(null); setModalOpen(true); }}
             />
+          ) : activePage === "Team" ? (
+            <TeamPage members={teamMembers} onSave={saveTeamMember} onDelete={deleteTeamMember} />
           ) : activePage === "Vendors" ? (
             <VendorsPage
               vendors={vendors}
