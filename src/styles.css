@@ -25,7 +25,8 @@ button, input, select { font: inherit; }
 button { cursor: pointer; }
 button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #bd935640; outline-offset: 2px; }
 .app-shell { min-height: 100vh; display: grid; grid-template-columns: 248px minmax(0, 1fr); }
-.sidebar { background: #292822; color: #fff; min-height: 100vh; padding: 26px 17px 18px; display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; z-index: 15; }
+.sidebar { background: #292822; color: #fff; min-height: 0; padding: 26px 17px 18px; display: flex; flex-direction: column; position: sticky; top: 0; align-self: start; height: 100vh; height: 100dvh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #69655a #292822; z-index: 15; }
+.sidebar > * { flex-shrink: 0; }
 .brand { display: flex; align-items: center; gap: 11px; padding: 0 10px 32px; }
 .brand-mark { width: 39px; height: 39px; border: 1px solid #e0c08995; border-radius: 50%; display: grid; place-items: center; color: #e5c38d; font-family: Georgia, serif; font-size: 20px; }
 .brand-name { font-family: Georgia, serif; font-size: 17px; letter-spacing: .2px; }
