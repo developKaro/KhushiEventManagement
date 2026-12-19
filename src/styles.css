@@ -545,3 +545,35 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline-color:
 .auth-logo { width: 105px; max-width: 100%; height: auto; display: block; margin: 0 auto 4px; }
 .brand { padding: 0 4px 20px; }
 .brand-logo { border-radius: 0; max-width: 110px; }
+
+/* Fit navigation to the available screen height */
+.sidebar { overflow: hidden; padding-block: clamp(8px, 2vh, 26px); }
+@media (max-height: 780px) {
+  .sidebar .nav-group + .nav-group { margin-top: clamp(5px, 1.8vh, 16px); }
+  .sidebar .nav-label { margin: 5px 0 5px; }
+  .sidebar .nav { gap: 2px; }
+  .sidebar .nav button { padding: clamp(4px, 0.9vh, 8px) 12px; line-height: 1.2; }
+  .sidebar .user-row { padding-top: 9px; }
+}
+@media (max-height: 480px) {
+  .sidebar { padding-block: 5px; }
+  .sidebar .nav-group + .nav-group { margin-top: 4px; }
+  .sidebar .nav-label { margin: 3px 0; font-size: 9px; }
+  .sidebar .nav { gap: 1px; }
+  .sidebar .nav button { padding: 3px 9px; font-size: 12px; gap: 8px; line-height: 1.2; }
+  .sidebar .nav-icon { font-size: 13px; }
+  .sidebar .user-row { padding: 5px 7px 1px; gap: 7px; }
+  .sidebar .avatar { height: 25px; width: 25px; font-size: 10px; }
+  .sidebar .user-name { font-size: 11px; }
+  .sidebar .user-role { font-size: 9px; }
+}
+@media (max-height: 340px) {
+  .sidebar .nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sidebar .nav button { min-width: 0; padding: 3px 4px; gap: 4px; font-size: 11px; }
+  .sidebar .nav-icon { width: 14px; flex: none; }
+}
+@media (max-height: 230px) {
+  .sidebar .side-bottom { display: none; }
+  .sidebar .nav-label { margin: 1px 0; }
+  .sidebar .nav button { padding-block: 1px; }
+}
