@@ -16,7 +16,7 @@ import StatsGrid from "./components/StatsGrid.jsx";
 import Toast from "./components/Toast.jsx";
 import Topbar from "./components/Topbar.jsx";
 import UpcomingEvents from "./components/UpcomingEvents.jsx";
-import VendorList from "./components/VendorList.jsx";
+import PendingVendorPayments from "./components/PendingVendorPayments.jsx";
 import { createModels } from "./models/index.js";
 import { supabase, supabaseConfigured } from "./lib/supabase.js";
 
@@ -540,7 +540,7 @@ export default function App() {
             />
             <div className="dashboard-grid"><div className="main-column">
               <UpcomingEvents events={events} query={query} status={status} onQueryChange={setQuery} onStatusChange={setStatus} onViewAll={() => navigate("Events")} />
-              <VendorList vendors={vendors} onNavigate={navigate} />
+              <PendingVendorPayments vendors={vendors} events={events} eventVendors={eventVendors} expenses={expenses} onOpenEvent={setSelectedEventId} onViewVendors={() => navigate("Vendors")} />
             </div><div className="side-column">
               <PriorityTasks tasks={tasks} onToggleTask={toggleTask} onSeeAll={() => navigate("Tasks & checklist")} />
               <BudgetSnapshot onNavigate={navigate} onAction={(action) => notify(`${action} - workspace is ready`)} />

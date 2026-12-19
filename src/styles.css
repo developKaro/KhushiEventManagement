@@ -577,3 +577,15 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline-color:
   .sidebar .nav-label { margin: 1px 0; }
   .sidebar .nav button { padding-block: 1px; }
 }
+
+.pending-vendors-total { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0 20px 8px; padding: 12px 14px; border-radius: 10px; background: var(--rose-soft); color: var(--pink-dark); }
+.pending-vendors-total span { font-size: 12px; }
+.pending-vendors-total strong { font: 22px Georgia, serif; }
+.pending-vendors-list { padding: 0 20px 12px; }
+.pending-vendor-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--line); }
+.pending-vendor-row:last-child { border-bottom: 0; }
+.pending-vendor-info { min-width: 0; display: grid; gap: 3px; font-size: 13px; overflow-wrap: anywhere; }
+.pending-vendor-info small, .pending-vendor-info span { color: var(--muted); font-size: 11px; }
+.pending-event-link { padding: 0; border: 0; background: transparent; color: var(--pink-dark); font-size: 12px; text-align: left; justify-self: start; }
+.pending-event-link:hover { text-decoration: underline; }
+.pending-vendor-amount { color: var(--pink-dark); font-size: 14px; white-space: nowrap; }
