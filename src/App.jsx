@@ -15,6 +15,7 @@ import Sidebar from "./components/Sidebar.jsx";
 import StatsGrid from "./components/StatsGrid.jsx";
 import Toast from "./components/Toast.jsx";
 import Topbar from "./components/Topbar.jsx";
+import { useTheme } from "./theme.js";
 import UpcomingEvents from "./components/UpcomingEvents.jsx";
 import PendingVendorPayments from "./components/PendingVendorPayments.jsx";
 import { createModels } from "./models/index.js";
@@ -30,6 +31,7 @@ const money = (amount) => new Intl.NumberFormat("en-IN", {
 
 export default function App() {
   const models = useMemo(() => supabase ? createModels(supabase) : null, []);
+  const { theme, setTheme } = useTheme();
   const [session, setSession] = useState(null);
   const [recoveryMode, setRecoveryMode] = useState(false);
   const [authReady, setAuthReady] = useState(false);
@@ -451,7 +453,7 @@ export default function App() {
     <div className="app-shell">
       <Sidebar activePage={activePage} isOpen={menuOpen} onNavigate={navigate} onCloseMenu={() => setMenuOpen(false)} onCreateEvent={() => { setEditingEvent(null); setModalOpen(true); }} />
       <main className="main">
-        <Topbar page={activePage} onMenuToggle={() => setMenuOpen((open) => !open)} onNotify={() => notify("You're all caught up on notifications")} onSignOut={() => supabase.auth.signOut()} />
+        <Topbar theme={theme} onThemeChange={setTheme} page={activePage} onMenuToggle={() => setMenuOpen((open) => !open)} onNotify={() => notify("You're all caught up on notifications")} onSignOut={() => supabase.auth.signOut()} />
         <div className="content">
           {loadError && <div className="workspace-alert" role="alert">{loadError}</div>}
           {loading && <div className="workspace-loading" role="status">Loading your workspace.</div>}
