@@ -1,12 +1,15 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import ClientPaymentModal from "./ClientPaymentModal.jsx";
 import { formatMoney } from "../utils/formatters.js";
 
 const formatDate = (value) => value
   ? new Date(`${value}T12:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })
   : "Date not set";
 
-export default function EventOverviewPage({ event, client, payments, expenses, quotations, vendors, eventVendors, onAddVendorToEvent, onRecordVendorPayment, onRemoveEventVendor, onBack, onEdit }) {
+export default function EventOverviewPage({ event, client, payments, expenses, quotations, vendors, eventVendors, onAddVendorToEvent, onRecordVendorPayment, onRemoveEventVendor, onAddPayment, onUpdatePayment, onDeletePayment, onBack, onEdit }) {
   const [activeTab, setActiveTab] = useState("Overview");
+  const [paymentEditor, setPaymentEditor] = useState(null);
+  const paymentEvents = useMemo(() => [event], [event]);
   const [vendorFormOpen, setVendorFormOpen] = useState(false);
   const [payingVendorId, setPayingVendorId] = useState(null);
   const [vendorPaymentForm, setVendorPaymentForm] = useState({ amount: "", expenseDate: new Date().toISOString().slice(0, 10), notes: "" });
@@ -60,6 +63,11 @@ export default function EventOverviewPage({ event, client, payments, expenses, q
       setVendorFormOpen(false);
       setVendorForm({ vendorId: "", name: "", service: "", contactName: "", phone: "", email: "", agreedCost: "", status: "Planning", notes: "" });
     }
+  };
+
+  const saveClientPayment = async (data) => {
+    const saved = data.id ? await onUpdatePayment(data) : await onAddPayment(data);
+    if (saved) setPaymentEditor(null);
   };
 
   const tabs = [
@@ -153,13 +161,19 @@ export default function EventOverviewPage({ event, client, payments, expenses, q
           </div>
         ) : activeTab === "Payments" ? (
           <div id="event-panel-payments" className="client-tab-content" role="tabpanel" aria-labelledby="event-tab-payments">
-            <div className="client-tab-heading"><div><h2>Payments</h2><p>Payments received for this event.</p></div></div>
+            <div className="client-tab-heading"><div><h2>Payments</h2><p>Client payments received for this event.</p></div><button className="primary" type="button" disabled={!event.clientId} onClick={() => setPaymentEditor({ payment: null })}><span className="plus">+</span> Add payment</button></div>
+            <div className="payment-balance-preview">
+              <div><span>Event total</span><strong>{formatAmount(totalCost)}</strong></div>
+              <div><span>Received</span><strong>{formatAmount(totalPaid)}</strong></div>
+              <div className="balance-after"><span>Pending</span><strong>{formatAmount(pending)}</strong></div>
+            </div>
+            {!event.clientId && <p className="modal-subtitle">Link a client to this event before recording a payment.</p>
             {sortedPayments.length ? (
               <div className="payment-table-wrap">
                 <table className="payment-table">
-                  <thead><tr><th>Date</th><th>Amount received</th><th>Method</th><th>Reference</th><th>Notes</th></tr></thead>
+                  <thead><tr><th>Date</th><th>Amount received</th><th>Method</th><th>Reference</th><th>Notes</th><th>Actions</th></tr></thead>
                   <tbody>{sortedPayments.map((payment) => (
-                    <tr key={payment.id}><td>{formatDate(payment.date)}</td><td className="payment-amount">{formatMoney(payment.amount)}</td><td>{payment.method || "—"}</td><td>{payment.reference || "—"}</td><td>{payment.notes || "—"}</td></tr>
+                    <tr key={payment.id}><td>{formatDate(payment.date)}</td><td className="payment-amount">{formatMoney(payment.amount)}</td><td>{payment.method || "—"}</td><td>{payment.reference || "—"}</td><td>{payment.notes || "—"}</td><td><div className="record-actions"><button className="client-action" type="button" onClick={() => setPaymentEditor({ payment })}>Edit</button><button className="client-action danger-action" type="button" onClick={() => { if (window.confirm("Delete this payment? This cannot be undone.")) onDeletePayment(payment); }}>Delete</button></div></td></tr>
                   ))}</tbody>
                 </table>
               </div>
@@ -185,6 +199,15 @@ export default function EventOverviewPage({ event, client, payments, expenses, q
           </div>
         )}
       </section>
+      {paymentEditor && event.clientId && <ClientPaymentModal
+        client={client || { id: event.clientId, name: event.client || "Client" }}
+        payment={paymentEditor.payment}
+        events={paymentEvents}
+        payments={payments}
+        initialEventId={event.id}
+        onClose={() => setPaymentEditor(null)}
+        onSave={saveClientPayment}
+      />}
     </section>
   );
 }

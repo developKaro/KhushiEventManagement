@@ -467,6 +467,9 @@ export default function App() {
               vendors={vendors}
               eventVendors={eventVendors.filter((link) => String(link.eventId) === String(eventForOverview.id))}
               onAddVendorToEvent={addVendorToEvent}
+              onAddPayment={addPayment}
+              onUpdatePayment={updatePayment}
+              onDeletePayment={deletePayment}
               onRecordVendorPayment={(data) => saveExpense(data)}
               onRemoveEventVendor={removeEventVendor}
               onBack={() => setSelectedEventId(null)}
