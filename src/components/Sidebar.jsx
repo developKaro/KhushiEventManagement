@@ -21,7 +21,7 @@ const navGroups = [
   },
 ];
 
-export default function Sidebar({ activePage, isOpen, onNavigate, onCloseMenu, onCreateEvent }) {
+export default function Sidebar({ activePage, isOpen, onNavigate, onCloseMenu }) {
   return (
     <>
       <button
@@ -53,11 +53,6 @@ export default function Sidebar({ activePage, isOpen, onNavigate, onCloseMenu, o
         ))}
 
         <div className="side-bottom">
-          <div className="help-card">
-            <strong>Planning a new event?</strong>
-            <p>Keep your team, budget and vendors in sync from the first call to the final setup.</p>
-            <button onClick={onCreateEvent}>＋ Create an event</button>
-          </div>
           <div className="user-row">
             <div className="avatar">SS</div>
             <div><div className="user-name">Satish Satyala</div><div className="user-role">Event Director</div></div>
