@@ -497,7 +497,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 }
 
 .brand { justify-content: center; padding: 0 4px 20px; }
-.brand-logo { display: block; width: 100%; max-width: 200px; height: auto; border-radius: 10px; }
+.brand-logo { display: block; width: 100%; max-width: 110px; height: auto; border-radius: 10px; }
 
 /* Khushi Event Creations brand palette */
 :root {
@@ -542,6 +542,6 @@ body { background: #fff8f5; color: var(--ink); }
 .client-tab.active { color: var(--pink-dark); }
 button:focus-visible, input:focus-visible, select:focus-visible { outline-color: var(--pink); }
 .auth-screen { background: radial-gradient(circle at top right, #fce4ed, transparent 45%), #fff8f5; }
-.auth-logo { width: 145px; max-width: 100%; height: auto; display: block; margin: 0 auto 4px; }
+.auth-logo { width: 105px; max-width: 100%; height: auto; display: block; margin: 0 auto 4px; }
 .brand { padding: 0 4px 20px; }
-.brand-logo { border-radius: 0; max-width: 200px; }
+.brand-logo { border-radius: 0; max-width: 110px; }
