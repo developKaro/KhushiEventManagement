@@ -31,11 +31,7 @@ export default function Sidebar({ activePage, isOpen, onNavigate, onCloseMenu, o
       />
       <aside className={`sidebar ${isOpen ? "open" : ""}`}>
         <div className="brand">
-          <div className="brand-mark">K</div>
-          <div>
-            <div className="brand-name">Khushi Events</div>
-            <div className="brand-sub">CREATIONS · EST. 2017</div>
-          </div>
+          <img className="brand-logo" src="/logo.webp" alt="Khushi Event Creations" />
         </div>
 
         {navGroups.map((group) => (
