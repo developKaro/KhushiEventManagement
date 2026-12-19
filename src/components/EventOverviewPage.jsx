@@ -1,12 +1,14 @@
 import { useMemo, useState } from "react";
 import ClientPaymentModal from "./ClientPaymentModal.jsx";
+import EventInvestorsTab from "./EventInvestorsTab.jsx";
+import { allocationReturn } from "../utils/investorFunding.js";
 import { formatMoney } from "../utils/formatters.js";
 
 const formatDate = (value) => value
   ? new Date(`${value}T12:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })
   : "Date not set";
 
-export default function EventOverviewPage({ event, client, payments, expenses, quotations, vendors, eventVendors, onAddVendorToEvent, onRecordVendorPayment, onRemoveEventVendor, onAddPayment, onUpdatePayment, onDeletePayment, onBack, onEdit }) {
+export default function EventOverviewPage({ event, client, payments, expenses, quotations, vendors, eventVendors, onAddVendorToEvent, onRecordVendorPayment, onRemoveEventVendor, investors, investorTransactions, investorEventAllocations, investorEventSettlements, investorWithdrawals, onSaveInvestorEventAllocation, onViewInvestors, onAddPayment, onUpdatePayment, onDeletePayment, onBack, onEdit }) {
   const [activeTab, setActiveTab] = useState("Overview");
   const [paymentEditor, setPaymentEditor] = useState(null);
   const paymentEvents = useMemo(() => [event], [event]);
@@ -23,7 +25,16 @@ export default function EventOverviewPage({ event, client, payments, expenses, q
   const otherCommittedExpenses = expenses.filter((expense) => !expense.eventVendorId).reduce((sum, expense) => sum + (Number(expense.amount) || 0), 0);
   const committedEventCosts = vendorCommitments + otherCommittedExpenses;
   const pending = Math.max(totalCost - totalPaid, 0);
-  const estimatedProfit = totalCost - committedEventCosts;
+  const eventAllocations = investorEventAllocations.filter((item) => String(item.eventId) === String(event.id));
+  const settlementsById = new Map(investorEventSettlements.map((item) => [String(item.allocationId), item]));
+  const investorPrincipal = eventAllocations.reduce((sum, item) => sum + (Number(item.allocatedAmount) || 0), 0);
+  const investorInterest = eventAllocations.reduce((sum, item) => sum + allocationReturn(item, settlementsById.get(String(item.id))), 0);
+  const vendorPaid = expenses.filter((item) => item.eventVendorId).reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+  const vendorPending = eventVendors.reduce((sum, link) => {
+    const paid = expenses.filter((item) => String(item.eventVendorId) === String(link.id)).reduce((total, item) => total + (Number(item.amount) || 0), 0);
+    return sum + Math.max((Number(link.agreedCost) || 0) - paid, 0);
+  }, 0);
+  const estimatedProfit = totalCost - committedEventCosts - investorInterest;
   const cashProfit = totalPaid - totalExpenses;
   const formatAmount = (value) => Number(value) === 0 ? "₹0" : formatMoney(value);
   const sortedPayments = [...payments].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
@@ -74,6 +85,7 @@ export default function EventOverviewPage({ event, client, payments, expenses, q
     { name: "Overview", count: null },
     { name: "Vendors", count: eventVendors.length },
     { name: "Payments", count: payments.length },
+    { name: "Investors", count: eventAllocations.length },
     { name: "Quotations", count: quotations.length },
   ];
 
@@ -93,10 +105,14 @@ export default function EventOverviewPage({ event, client, payments, expenses, q
         <div className="detail-summary-card pending-summary"><span>Pending amount</span><strong>{formatAmount(pending)}</strong></div>
         <div className="detail-summary-card"><span>Committed event costs</span><strong>{formatAmount(committedEventCosts)}</strong></div>
         <div className="detail-summary-card"><span>Paid expenses</span><strong>{formatAmount(totalExpenses)}</strong></div>
+        <div className="detail-summary-card"><span>Vendor payment pending</span><strong>{formatAmount(vendorPending)}</strong></div>
+        <div className="detail-summary-card"><span>Investor principal for event</span><strong>{formatAmount(investorPrincipal)}</strong></div>
+        <div className="detail-summary-card"><span>Investor interest / return</span><strong>{formatAmount(investorInterest)}</strong></div>
+        <div className="detail-summary-card"><span>Investor total at settlement</span><strong>{formatAmount(investorPrincipal + investorInterest)}</strong></div>
         <div className="detail-summary-card"><span>Estimated event profit</span><strong>{formatAmount(estimatedProfit)}</strong></div>
         <div className="detail-summary-card"><span>Cash profit to date</span><strong>{formatAmount(cashProfit)}</strong></div>
       </section>
-      <p className="modal-subtitle">Estimated profit = approved quotation total − vendor agreed costs − other expenses. Cash profit to date = client payments received − recorded expense payments.</p>
+      <p className="modal-subtitle">Estimated profit = event total − vendor agreed costs − other expenses − investor interest. Investor principal is funding and is returned separately. Cash profit to date = client payments received − recorded expense payments.</p>
 
       <section className="panel client-tabs-panel">
         <div className="client-tab-list" role="tablist" aria-label="Event records">
@@ -136,6 +152,18 @@ export default function EventOverviewPage({ event, client, payments, expenses, q
                 {client?.notes && <div className="client-info-item client-info-notes"><span>Client notes</span><strong>{client.notes}</strong></div>}
               </div>
             </div>
+            <section className="client-profile-panel event-profile-panel">
+              <div className="client-tab-heading"><div><h2>Event financial breakdown</h2><p>Client collections, vendor obligations and investor funding.</p></div></div>
+              <div className="client-info-grid">
+                <div className="client-info-item"><span>Client balance to collect</span><strong>{formatAmount(pending)}</strong></div>
+                <div className="client-info-item"><span>Vendor costs agreed</span><strong>{formatAmount(vendorCommitments)}</strong></div>
+                <div className="client-info-item"><span>Vendor payments recorded</span><strong>{formatAmount(vendorPaid)}</strong></div>
+                <div className="client-info-item"><span>Vendor balance to pay</span><strong>{formatAmount(vendorPending)}</strong></div>
+                <div className="client-info-item"><span>Other event expenses</span><strong>{formatAmount(otherCommittedExpenses)}</strong></div>
+                <div className="client-info-item"><span>Investor return (interest)</span><strong>{formatAmount(investorInterest)}</strong></div>
+                <div className="client-info-item"><span>Estimated profit after investor interest</span><strong>{formatAmount(estimatedProfit)}</strong></div>
+              </div>
+            </section>
           </div>
         ) : activeTab === "Vendors" ? (
           <div id="event-panel-vendors" className="client-tab-content" role="tabpanel" aria-labelledby="event-tab-vendors">
@@ -158,6 +186,12 @@ export default function EventOverviewPage({ event, client, payments, expenses, q
             </form>}
             {payingVendorId && (() => { const link = eventVendors.find((item) => String(item.id) === String(payingVendorId)); const vendor = link ? vendorById.get(String(link.vendorId)) : null; const paid = link ? expenses.filter((expense) => String(expense.eventVendorId) === String(link.id)).reduce((sum, expense) => sum + (Number(expense.amount) || 0), 0) : 0; const due = Math.max((Number(link?.agreedCost) || 0) - paid, 0); return link && vendor ? <form className="client-profile-panel" onSubmit={recordVendorPayment}><div className="client-tab-heading"><div><h3>Record payment · {vendor.name}</h3><p>Payments are added to this event’s Expenses.</p></div></div><div className="form-grid"><div className="field"><label>Agreed amount</label><div className="control investor-allocation-preview">{formatAmount(link.agreedCost)}</div></div><div className="field"><label>Paid so far</label><div className="control investor-allocation-preview">{formatAmount(paid)}</div></div><div className="field"><label>Remaining</label><div className="control investor-allocation-preview">{formatAmount(due)}</div></div><div className="field"><label htmlFor="vendor-payment-amount">Payment amount (₹) *</label><input id="vendor-payment-amount" className="control" type="number" min="0.01" step="0.01" value={vendorPaymentForm.amount} onChange={(inputEvent) => setVendorPaymentForm((current) => ({ ...current, amount: inputEvent.target.value }))} required /></div><div className="field"><label htmlFor="vendor-payment-date">Payment date *</label><input id="vendor-payment-date" className="control" type="date" value={vendorPaymentForm.expenseDate} onChange={(inputEvent) => setVendorPaymentForm((current) => ({ ...current, expenseDate: inputEvent.target.value }))} required /></div><div className="field full"><label htmlFor="vendor-payment-notes">Notes</label><textarea id="vendor-payment-notes" className="control quotation-textarea" value={vendorPaymentForm.notes} onChange={(inputEvent) => setVendorPaymentForm((current) => ({ ...current, notes: inputEvent.target.value }))} /></div></div>{vendorPaymentError && <div className="auth-alert" role="alert">{vendorPaymentError}</div>}<div className="modal-actions"><button className="secondary" type="button" onClick={() => { setPayingVendorId(null); setVendorPaymentError(""); }}>Cancel</button><button className="primary" type="submit">Save payment</button></div></form> : null; })()}
             {eventVendors.length ? <div className="payment-table-wrap"><table className="payment-table"><thead><tr><th>Vendor</th><th>Service</th><th>Agreed amount</th><th>Paid</th><th>Remaining</th><th>Status</th><th>Actions</th></tr></thead><tbody>{eventVendors.map((link) => { const vendor = vendorById.get(String(link.vendorId)); const paid = expenses.filter((expense) => String(expense.eventVendorId) === String(link.id)).reduce((sum, expense) => sum + (Number(expense.amount) || 0), 0); const due = Math.max((Number(link.agreedCost) || 0) - paid, 0); const hasPayments = paid > 0; return <tr key={link.id}><td>{vendor?.name || "Vendor"}{hasPayments && <div className="panel-sub">{expenses.filter((expense) => String(expense.eventVendorId) === String(link.id)).map((expense) => `${formatDate(expense.expenseDate)}: ${formatAmount(expense.amount)}`).join(" · ")}</div>}</td><td>{link.service || vendor?.service || "—"}</td><td className="payment-amount">{formatAmount(link.agreedCost)}</td><td className="payment-amount">{formatAmount(paid)}</td><td>{formatAmount(due)}</td><td>{link.status}</td><td><div className="record-actions"><button className="client-action" type="button" onClick={() => { setVendorPaymentError(""); setVendorPaymentForm({ amount: "", expenseDate: new Date().toISOString().slice(0, 10), notes: "" }); setPayingVendorId(link.id); }}>Record payment</button><button className="client-action" type="button" disabled={hasPayments} title={hasPayments ? "Keep this assignment to preserve its payment history." : "Remove from event"} onClick={() => onRemoveEventVendor(link)}>Remove</button></div></td></tr>; })}</tbody></table></div> : !vendorFormOpen && <div className="empty detail-empty">No vendors are assigned to this event yet.</div>}
+          </div>
+        ) : activeTab === "Investors" ? (
+          <div id="event-panel-investors" className="client-tab-content" role="tabpanel" aria-labelledby="event-tab-investors">
+            <EventInvestorsTab event={event} investors={investors} transactions={investorTransactions}
+              allocations={investorEventAllocations} settlements={investorEventSettlements}
+              withdrawals={investorWithdrawals} onSave={onSaveInvestorEventAllocation} onViewInvestors={onViewInvestors} />
           </div>
         ) : activeTab === "Payments" ? (
           <div id="event-panel-payments" className="client-tab-content" role="tabpanel" aria-labelledby="event-tab-payments">

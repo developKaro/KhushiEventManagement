@@ -467,6 +467,13 @@ export default function App() {
               vendors={vendors}
               eventVendors={eventVendors.filter((link) => String(link.eventId) === String(eventForOverview.id))}
               onAddVendorToEvent={addVendorToEvent}
+              investors={investors}
+              investorTransactions={investorTransactions}
+              investorEventAllocations={investorEventAllocations}
+              investorEventSettlements={investorEventSettlements}
+              investorWithdrawals={investorWithdrawals}
+              onSaveInvestorEventAllocation={saveInvestorEventAllocation}
+              onViewInvestors={() => navigate("Investors")}
               onAddPayment={addPayment}
               onUpdatePayment={updatePayment}
               onDeletePayment={deletePayment}
