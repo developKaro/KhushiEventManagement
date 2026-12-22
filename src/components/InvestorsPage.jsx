@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { formatMoney } from "../utils/formatters.js";
+import { formatMoneyExact as formatMoney } from "../utils/formatters.js";
 import VoidAllocationDialog from "./VoidAllocationDialog.jsx";
 
 const today = () => {

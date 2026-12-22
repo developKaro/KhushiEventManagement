@@ -274,10 +274,17 @@ export default function App() {
     } catch (error) { notify(error.message || "Could not delete event"); }
   };
 
+  const refreshInvestorSettlements = async () => {
+    try {
+      setInvestorEventSettlements(await models.investorEventAllocations.listSettlements());
+    } catch (error) { notify(error.message || "Refresh to see updated investor settlements."); }
+  };
+
   const updatePayment = async (data) => {
     try {
       const saved = await models.payments.update(data.id, data);
       setPayments((rows) => rows.map((row) => row.id === saved.id ? saved : row));
+      await refreshInvestorSettlements();
       notify("Payment updated"); return saved;
     } catch (error) { notify(error.message || "Could not update payment"); }
   };
@@ -286,6 +293,7 @@ export default function App() {
     try {
       await models.payments.remove(data.id);
       setPayments((rows) => rows.filter((row) => row.id !== data.id));
+      await refreshInvestorSettlements();
       notify("Payment deleted");
     } catch (error) { notify(error.message || "Could not delete payment"); }
   };
@@ -294,6 +302,7 @@ export default function App() {
     try {
       const saved = await models.payments.create(paymentData);
       setPayments((current) => [saved, ...current]);
+      await refreshInvestorSettlements();
       notify("Payment recorded");
       return saved;
     } catch (error) { notify(error.message || "Could not record payment"); }
@@ -510,6 +519,7 @@ export default function App() {
               investorEventSettlements={investorEventSettlements}
               investorWithdrawals={investorWithdrawals}
               onSaveInvestorEventAllocation={saveInvestorEventAllocation}
+              onRecordInvestorWithdrawal={saveInvestorWithdrawal}
               onVoidInvestorEventAllocation={voidInvestorEventAllocation}
               voidedInvestorEventAllocations={voidedInvestorEventAllocations}
               onViewInvestors={() => navigate("Investors")}

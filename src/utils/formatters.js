@@ -8,6 +8,12 @@ export function formatMoney(value) {
   return `₹${amount.toLocaleString("en-IN")}`;
 }
 
+export function formatMoneyExact(value) {
+  return new Intl.NumberFormat("en-IN", {
+    style: "currency", currency: "INR", minimumFractionDigits: 0, maximumFractionDigits: 2,
+  }).format(Number(value) || 0);
+}
+
 export function formatDayMonth(date) {
   const value = new Date(`${date}T12:00:00`);
   return {

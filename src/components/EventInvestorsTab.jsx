@@ -1,17 +1,41 @@
 import { useMemo, useState } from "react";
-import { formatMoney } from "../utils/formatters.js";
+import { formatMoneyExact as formatMoney } from "../utils/formatters.js";
 import { allocationReturn, availablePrincipal, roundMoney } from "../utils/investorFunding.js";
 import VoidAllocationDialog from "./VoidAllocationDialog.jsx";
 
 const emptyForm = () => ({ investorId: "", amount: "", rate: "", notes: "" });
 const money = (value) => Number(value) === 0 ? "₹0" : formatMoney(value);
 
-export default function EventInvestorsTab({ event, investors, transactions, allocations, settlements, withdrawals, voidedAllocations, onSave, onVoid, onViewInvestors }) {
+export default function EventInvestorsTab({ event, investors, transactions, allocations, settlements, withdrawals, clientFullyPaid, onRecordPayout, voidedAllocations, onSave, onVoid, onViewInvestors }) {
   const [editor, setEditor] = useState(null);
   const [form, setForm] = useState(emptyForm);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [voiding, setVoiding] = useState(null);
+  const [payout, setPayout] = useState(null);
+  const [payoutDate, setPayoutDate] = useState("");
+  const [payoutError, setPayoutError] = useState("");
+  const payoutById = new Map(withdrawals.filter((w) => w.allocationId).map((w) => [String(w.allocationId), w]));
+  const openPayout = (item) => {
+    setPayout(item);
+    setPayoutDate(new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Kolkata" }));
+    setPayoutError("");
+  };
+  const recordPayout = async (input) => {
+    input.preventDefault();
+    if (!payout || saving) return;
+    const settlement = settlementById.get(String(payout.id));
+    if (!settlement || !clientFullyPaid || event.status !== "Completed") return;
+    setSaving(true);
+    setPayoutError("");
+    try {
+      const saved = await onRecordPayout({ investorId: payout.investorId, allocationId: payout.id,
+        amount: roundMoney(Number(settlement.principalReleased) + Number(settlement.interestEarned)),
+        withdrawalDate: payoutDate, notes: "Event payout · " + event.name });
+      if (saved) setPayout(null);
+      else setPayoutError("Payout could not be recorded. Check the investor balance and payment status.");
+    } finally { setSaving(false); }
+  };
   const settlementById = useMemo(() => new Map(settlements.map((item) => [String(item.allocationId), item])), [settlements]);
   const investorById = useMemo(() => new Map(investors.map((item) => [String(item.id), item])), [investors]);
   const eventAllocations = allocations.filter((item) => String(item.eventId) === String(event.id));
@@ -101,12 +125,26 @@ export default function EventInvestorsTab({ event, investors, transactions, allo
           <td className="payment-amount">{money(principal)}</td><td>{Number(item.returnPercentage)}%</td>
           <td>{money(interestAmount)} <small>({settlement ? "earned" : "expected"})</small></td>
           <td className="payment-amount">{money(roundMoney(principal + interestAmount))}</td>
-          <td>{settlement ? "Settled" : "In progress"}</td>
-          <td><button className="client-action" type="button" disabled={Boolean(settlement) || !canAllocate || Boolean(editor) || investorById.get(String(item.investorId))?.status !== "Active"}
+          <td>{payoutById.has(String(item.id)) ? "Paid out" : settlement && clientFullyPaid && event.status === "Completed" ? "Ready for payout" : event.status === "Completed" ? "Awaiting client payment" : "In progress"}</td>
+          <td>{settlement && clientFullyPaid && event.status === "Completed" && !payoutById.has(String(item.id)) &&
+            <button className="client-action" type="button" disabled={Boolean(payout) || Boolean(editor)} onClick={() => openPayout(item)}>Record payout</button>}
+            <button className="client-action" type="button" disabled={Boolean(settlement) || !canAllocate || Boolean(editor) || investorById.get(String(item.investorId))?.status !== "Active"}
             onClick={() => open(item)}>Edit terms</button> <button className="client-action danger-action" type="button" disabled={Boolean(settlement) || event.status === "Completed" || Boolean(editor)} onClick={() => setVoiding(item)}>Delete</button></td></tr>;
       })}</tbody>
     </table></div> : !editor && <div className="empty detail-empty">No investor contributions have been allocated to this event.</div>}
-    <p className="modal-subtitle">Principal returns to the investor’s available balance when the event settles. Actual withdrawals are recorded in the investor profile.</p>
+    {payout && <form className="client-profile-panel" onSubmit={recordPayout}>
+      <div className="client-tab-heading"><div><h3>Record investor payout</h3>
+        <p>Record only after the money has been paid externally. No transfer is initiated here.</p></div></div>
+      <div className="form-grid">
+        <div className="field"><label>Principal</label><div className="control">{money(settlementById.get(String(payout.id))?.principalReleased)}</div></div>
+        <div className="field"><label>Interest</label><div className="control">{money(settlementById.get(String(payout.id))?.interestEarned)}</div></div>
+        <div className="field"><label htmlFor="event-payout-date">Payout date</label><input id="event-payout-date" type="date" className="control" required value={payoutDate} onChange={(e) => setPayoutDate(e.target.value)} /></div>
+      </div>
+      {payoutError && <div className="auth-alert" role="alert">{payoutError}</div>}
+      <div className="modal-actions"><button type="button" className="secondary" disabled={saving} onClick={() => setPayout(null)}>Cancel</button>
+        <button type="submit" className="primary" disabled={saving || !payoutDate}>{saving ? "Recording…" : "Confirm payout recorded"}</button></div>
+    </form>}
+    <p className="modal-subtitle">Principal and interest become available after the event is completed and the client has paid in full. Record the actual payout here after paying the investor.</p>
     {voidedAllocations.length > 0 && <details className="client-profile-panel"><summary>Deleted contribution history</summary>{voidedAllocations.map((item) => <p key={item.id}>{investorById.get(String(item.investorId))?.name || "Investor"} · {money(item.allocatedAmount)} · {item.voidReason}</p>)}</details>}
     {voiding && <VoidAllocationDialog allocation={voiding} onClose={() => setVoiding(null)} onVoid={onVoid} />}
   </div>;

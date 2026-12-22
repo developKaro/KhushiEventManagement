@@ -75,6 +75,7 @@ export function createInvestorEventAllocationModel(supabase) {
       return (await run(query)).map((row) => ({
         ...row,
         investorId: row.investor_id,
+        allocationId: row.allocation_id,
         principalComponent: Number(row.principal_component),
         interestComponent: Number(row.interest_component),
         withdrawalDate: row.withdrawal_date,
@@ -88,12 +89,14 @@ export function createInvestorEventAllocationModel(supabase) {
       if (!Number.isFinite(amount) || amount <= 0) throw new Error("Withdrawal amount must be greater than zero.");
       return run(supabase.from("investor_withdrawals").insert({
         investor_id: investorId,
+        allocation_id: record.allocationId || null,
         amount,
         withdrawal_date: record.withdrawalDate || record.withdrawal_date || new Date().toISOString().slice(0, 10),
         notes: cleanText(record.notes) || null,
       }).select("*").single()).then((row) => ({
         ...row,
         investorId: row.investor_id,
+        allocationId: row.allocation_id,
         principalComponent: Number(row.principal_component),
         interestComponent: Number(row.interest_component),
         withdrawalDate: row.withdrawal_date,
