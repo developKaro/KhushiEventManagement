@@ -498,7 +498,7 @@ export default function App() {
 
   return (
     <div className="app-shell">
-      <Sidebar activePage={activePage} isOpen={menuOpen} onNavigate={navigate} onCloseMenu={() => setMenuOpen(false)} user={session?.user} onCreateEvent={() => { setEditingEvent(null); setModalOpen(true); }} />
+      <Sidebar activePage={activePage} isOpen={menuOpen} onNavigate={navigate} onCloseMenu={() => setMenuOpen(false)} user={session?.user} teamMembers={teamMembers} onCreateEvent={() => { setEditingEvent(null); setModalOpen(true); }} />
       <main className="main">
         <Topbar theme={theme} onThemeChange={setTheme} page={activePage} onMenuToggle={() => setMenuOpen((open) => !open)} onNotify={() => notify("You're all caught up on notifications")} onSignOut={() => supabase.auth.signOut()} />
         <div className="content">
