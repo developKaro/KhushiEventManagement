@@ -22,7 +22,20 @@ const navGroups = [
   },
 ];
 
-export default function Sidebar({ activePage, isOpen, onNavigate, onCloseMenu }) {
+export default function Sidebar({ activePage, isOpen, onNavigate, onCloseMenu, user }) {
+  const accountName = user?.user_metadata?.full_name
+    || user?.user_metadata?.name
+    || user?.user_metadata?.display_name
+    || user?.email
+    || "Signed-in user";
+  const accountRole = user?.user_metadata?.role || user?.user_metadata?.title || "Signed in";
+  const initials = accountName
+    .split(/[\s@._-]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("") || "U";
+
   return (
     <>
       <button
@@ -51,8 +64,8 @@ export default function Sidebar({ activePage, isOpen, onNavigate, onCloseMenu })
 
         <div className="side-bottom">
           <div className="user-row">
-            <div className="avatar">SS</div>
-            <div><div className="user-name">Satish Satyala</div><div className="user-role">Event Director</div></div>
+            <div className="avatar">{initials}</div>
+            <div><div className="user-name">{accountName}</div><div className="user-role">{accountRole}</div></div>
           </div>
         </div>
       </aside>
