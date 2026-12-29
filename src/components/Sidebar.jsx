@@ -14,6 +14,7 @@ const navGroups = [
     label: "Manage",
     items: [
       ["Budget & payments", "₹"],
+      ["Company Expenses", "▤"],
       ["Investors", "♟"],
       ["Team", "♧"],
       ["Reports", "▤"],

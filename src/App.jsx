@@ -19,6 +19,7 @@ import Topbar from "./components/Topbar.jsx";
 import { useTheme } from "./theme.js";
 import UpcomingEvents from "./components/UpcomingEvents.jsx";
 import PendingVendorPayments from "./components/PendingVendorPayments.jsx";
+import CompanyExpensesPage from "./components/CompanyExpensesPage.jsx";
 import { createModels } from "./models/index.js";
 import { supabase, supabaseConfigured } from "./lib/supabase.js";
 
@@ -542,7 +543,9 @@ export default function App() {
               onCreateEvent={() => { setEditingEvent(null); setModalOpen(true); }}
             />
           ) : activePage === "Team" ? (
-            <TeamPage members={teamMembers} onSave={saveTeamMember} onDelete={deleteTeamMember} />
+            <TeamPage members={teamMembers} userId={session?.user?.id} onSave={saveTeamMember} onDelete={deleteTeamMember} />
+          ) : activePage === "Company Expenses" ? (
+            <CompanyExpensesPage />
           ) : activePage === "Vendors" ? (
             <VendorsPage
               vendors={vendors}

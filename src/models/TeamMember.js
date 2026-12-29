@@ -2,6 +2,13 @@ import { cleanText, requireId, run } from "./queryUtils.js";
 
 const fromRow = (row) => row && ({
   ...row,
+  ownerId: row.owner_id,
+  authUserId: row.auth_user_id,
+  employeeDetails: row.employee_details || {},
+  bankInformation: row.bank_information || {},
+  salaryDetails: row.salary_details || {},
+  salaryHistory: Array.isArray(row.salary_history) ? row.salary_history : [],
+  bonusDetails: Array.isArray(row.bonus_details) ? row.bonus_details : [],
   createdAt: row.created_at,
   updatedAt: row.updated_at,
 });
@@ -18,6 +25,12 @@ function toRow(member) {
     email: cleanText(member.email) || null,
     phone: cleanText(member.phone) || null,
     notes: cleanText(member.notes) || null,
+    auth_user_id: member.authUserId || null,
+    employee_details: member.employeeDetails || {},
+    bank_information: member.bankInformation || {},
+    salary_details: member.salaryDetails || {},
+    salary_history: Array.isArray(member.salaryHistory) ? member.salaryHistory : [],
+    bonus_details: Array.isArray(member.bonusDetails) ? member.bonusDetails : [],
     updated_at: new Date().toISOString(),
   };
 }
