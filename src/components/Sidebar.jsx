@@ -22,14 +22,17 @@ const navGroups = [
   },
 ];
 
-export default function Sidebar({ activePage, isOpen, onNavigate, onCloseMenu, user, teamMembers = [] }) {
+export default function Sidebar({ activePage, isOpen, onNavigate, onCloseMenu, user, teamMembers = [], companyAccessRole = "member" }) {
   const linkedEmployee = teamMembers.find((member) => String(member.authUserId) === String(user?.id));
   const accountName = user?.user_metadata?.full_name
     || user?.user_metadata?.name
     || user?.user_metadata?.display_name
     || linkedEmployee?.name
     || "My account";
-  const accountRole = user?.user_metadata?.role || user?.user_metadata?.title || linkedEmployee?.role || "Signed in";
+  const accessLabel = companyAccessRole
+    ? companyAccessRole.charAt(0).toUpperCase() + companyAccessRole.slice(1)
+    : null;
+  const accountRole = accessLabel || user?.user_metadata?.role || user?.user_metadata?.title || linkedEmployee?.role || "Signed in";
   const initials = accountName
     .split(/[\s@._-]+/)
     .filter(Boolean)
