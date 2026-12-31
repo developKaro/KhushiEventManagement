@@ -39,7 +39,7 @@ export default function App() {
   const [session, setSession] = useState(null);
   const [recoveryMode, setRecoveryMode] = useState(false);
   const [authReady, setAuthReady] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState("");
   const [events, setEvents] = useState([]);
   const [tasks, setTasks] = useState([]);
@@ -575,6 +575,7 @@ export default function App() {
   if (!authReady) return <main className="auth-screen"><div className="auth-card">Connecting to Supabase.</div></main>;
   if (recoveryMode && session) return <PasswordRecoveryPage supabase={supabase} onComplete={() => setRecoveryMode(false)} />;
   if (!session) return <><AuthPage supabase={supabase} configured={supabaseConfigured} /><Toast message={toastMessage} /></>;
+  if (loading) return <main className="auth-screen"><div className="auth-card" role="status">Loading your workspace.</div></main>;
 
   return (
     <div className="app-shell" onSubmitCapture={validateFormSubmission} onInputCapture={clearFieldValidation} onChangeCapture={clearFieldValidation}>
