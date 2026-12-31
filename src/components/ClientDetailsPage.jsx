@@ -108,6 +108,18 @@ export default function ClientDetailsPage({
     setShowPaymentModal(true);
   };
 
+  const activeQuotation = selectedQuotation && (clientQuotations.find((item) => String(item.id) === String(selectedQuotation.id)) || selectedQuotation);
+  if (activeQuotation && !showQuotationModal) {
+    return <ClientQuotationDetails
+      client={client}
+      event={clientEvents.find((item) => String(item.id) === String(activeQuotation.eventId))}
+      quotation={activeQuotation}
+      audit={quotationAudit}
+      onBack={() => { setSelectedQuotation(null); setQuotationAudit([]); setActiveTab("Quotations"); }}
+      onEdit={() => editQuotation(activeQuotation)}
+    />;
+  }
+
   return (
     <section className="client-details-page">
       <div className="client-details-heading">
