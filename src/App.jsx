@@ -595,8 +595,7 @@ export default function App() {
           ) : activePage === "Quotations" ? (
             <QuotationsPage clients={clients} events={events} quotations={quotations} onSaveQuotation={saveQuotation} onLoadQuotationAudit={loadQuotationAudit} />
           ) : <>
-            <section className="welcome"><div><div className="eyebrow">{dateLabel}</div><h1>Event dashboard</h1><p>Your payments, event progress, and annual receipts at a glance.</p></div>
-              <button className="primary" onClick={() => setModalOpen(true)}><span className="plus">+</span>Create new event</button></section>
+            <section className="welcome"><div><div className="eyebrow">{dateLabel}</div><h1>Event dashboard</h1><p>Your payments, event progress, and annual receipts at a glance.</p></div></section>
             <StatsGrid
               totalEvents={events.length}
               activeEventsCount={activeEventsCount}
