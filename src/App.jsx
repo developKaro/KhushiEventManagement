@@ -553,7 +553,7 @@ export default function App() {
               onCreateEvent={() => { setEditingEvent(null); setModalOpen(true); }}
             />
           ) : activePage === "Team" ? (
-            <TeamPage members={teamMembers} userId={session?.user?.id} onSave={saveTeamMember} onDelete={deleteTeamMember} />
+            <TeamPage members={teamMembers} userId={session?.user?.id} companyAccessRole={companyAccessRole} onSave={saveTeamMember} onDelete={deleteTeamMember} />
           ) : activePage === "Company Expenses" ? (
             <CompanyExpensesPage />
           ) : activePage === "Vendors" ? (
