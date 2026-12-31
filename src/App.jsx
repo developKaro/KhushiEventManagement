@@ -217,6 +217,10 @@ export default function App() {
   const addVendorToEvent = async (data) => {
     let newlyCreatedVendor = null;
     try {
+      const event = events.find((item) => String(item.id) === String(data.eventId));
+      if (!event || !["Confirmed", "Inprogress"].includes(event.status)) {
+        throw new Error("A confirmed quotation is required before adding a vendor.");
+      }
       const vendor = data.vendorData
         ? await models.vendors.create(data.vendorData)
         : vendors.find((item) => String(item.id) === String(data.vendorId));
@@ -224,10 +228,6 @@ export default function App() {
       if (data.vendorData) {
         newlyCreatedVendor = vendor;
         setVendors((current) => [vendor, ...current]);
-      }
-      const event = events.find((item) => String(item.id) === String(data.eventId));
-      if (!event || !["Confirmed", "Inprogress"].includes(event.status)) {
-        throw new Error("A confirmed quotation is required before adding a vendor.");
       }
       const saved = await models.eventVendors.create({
         eventId: data.eventId,
