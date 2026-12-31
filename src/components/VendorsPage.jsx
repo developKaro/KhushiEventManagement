@@ -93,7 +93,7 @@ export default function VendorsPage({ vendors, events, eventVendors, expenses = 
         <div className="field"><label htmlFor="vendor-name">Vendor name *</label><input id="vendor-name" className="control" value={form.name} onChange={update("name")} required /></div>
         <div className="field"><label htmlFor="vendor-service">Service *</label><input id="vendor-service" className="control" value={form.service} onChange={update("service")} placeholder="Catering, decor, photography" required /></div>
         <div className="field"><label htmlFor="vendor-contact-name">Contact name</label><input id="vendor-contact-name" className="control" value={form.contactName} onChange={update("contactName")} /></div>
-        <div className="field"><label htmlFor="vendor-phone">Phone</label><input id="vendor-phone" className="control" value={form.phone} onChange={update("phone")} /></div>
+        <div className="field"><label htmlFor="vendor-phone">Phone</label><input id="vendor-phone" type="tel" className="control" value={form.phone} onChange={update("phone")} /></div>
         <div className="field"><label htmlFor="vendor-email">Email</label><input id="vendor-email" type="email" className="control" value={form.email} onChange={update("email")} /></div>
         <div className="field"><label htmlFor="vendor-status">Status</label><select id="vendor-status" className="control" value={form.status} onChange={update("status")}><option>Active</option><option>Inactive</option></select></div>
         <div className="field full"><label htmlFor="vendor-notes">Notes</label><textarea id="vendor-notes" className="control quotation-textarea" value={form.notes} onChange={update("notes")} /></div>
