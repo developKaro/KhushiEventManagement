@@ -390,7 +390,14 @@ export default function App() {
         ? expenses.map((item) => item.id === saved.id ? saved : item)
         : [saved, ...expenses];
       setExpenses(nextExpenses);
-      if (saved.eventVendorId) await syncEventStage(saved.eventId, { expenses: nextExpenses });
+      if (saved.eventVendorId) {
+        // The database confirms the assignment atomically with the payment.
+        setEventVendors((rows) => rows.map((link) =>
+          String(link.id) === String(saved.eventVendorId) && String(link.eventId) === String(saved.eventId) && link.status === "Planning"
+            ? { ...link, status: "Confirmed" }
+            : link));
+        await syncEventStage(saved.eventId, { expenses: nextExpenses });
+      }
       notify(data.id ? "Expense updated" : "Expense recorded");
       return saved;
     } catch (error) { notify(error.message || "Could not save expense"); }
