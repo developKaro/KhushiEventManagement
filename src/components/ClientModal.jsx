@@ -20,6 +20,10 @@ const getClientForm = (client) => {
     type: client.type ?? (client.companyName ? "Company" : "Individual"),
     companyName: client.companyName ?? (client.type === "Company" ? client.name : ""),
     gstDetails: client.gstDetails ?? "",
+    email: client.email ?? "",
+    phone: client.phone ?? "",
+    notes: client.notes ?? "",
+    name: client.name ?? "",
   };
 };
 
