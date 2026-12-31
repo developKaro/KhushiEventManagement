@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { validateFormSubmission } from "../utils/formValidation.js";
 
 export default function PasswordRecoveryPage({ supabase, onComplete }) {
   const [password, setPassword] = useState("");
@@ -29,7 +30,7 @@ export default function PasswordRecoveryPage({ supabase, onComplete }) {
 
   return (
     <main className="auth-screen">
-      <form className="auth-card" onSubmit={submit}>
+      <form className="auth-card" onSubmitCapture={validateFormSubmission} onSubmit={submit}>
         <div className="eyebrow">Khushi Event Creations</div>
         <h1>Choose a new password</h1>
         <p className="auth-copy">Enter and confirm your new password to finish resetting your account.</p>
