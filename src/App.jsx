@@ -102,11 +102,14 @@ export default function App() {
         }
         return { ...event, status: nextStatus };
       });
-      await Promise.allSettled(stagedEvents
-        .filter((event, index) => event.status !== nextEvents[index].status)
-        .map((event) => models.events.update(event.id, { status: event.status })));
+      const changedEvents = stagedEvents.filter((event, index) => event.status !== nextEvents[index].status);
+      const stageResults = await Promise.allSettled(changedEvents.map((event) => models.events.update(event.id, { status: event.status })));
+      const failedStageIds = new Set(changedEvents.filter((event, index) => stageResults[index].status === "rejected").map((event) => String(event.id)));
+      const persistedEvents = stagedEvents.map((event, index) => failedStageIds.has(String(event.id)) ? nextEvents[index] : event);
+      // Status transitions may create settlements in the database.
+      const refreshedSettlements = changedEvents.length ? await models.investorEventAllocations.listSettlements() : nextInvestorEventSettlements;
       setClients(nextClients);
-      setEvents(stagedEvents);
+      setEvents(persistedEvents);
       setTasks(nextTasks);
       setPayments(nextPayments);
       setExpenses(nextExpenses);
@@ -114,7 +117,7 @@ export default function App() {
       setInvestors(nextInvestors);
       setInvestorEventAllocations(nextInvestorEventAllocations);
       setVoidedInvestorEventAllocations(nextVoidedAllocations);
-      setInvestorEventSettlements(nextInvestorEventSettlements);
+      setInvestorEventSettlements(refreshedSettlements);
       setInvestorWithdrawals(nextInvestorWithdrawals);
       setVendors(nextVendors);
       setTeamMembers(nextTeamMembers);
@@ -200,6 +203,7 @@ export default function App() {
       setEvents((rows) => rows.map((row) => String(row.id) === String(saved.id)
         ? { ...saved, client: clients.find((item) => String(item.id) === String(saved.clientId))?.name || row.client }
         : row));
+      await refreshInvestorSettlements();
       return saved;
     } catch (error) {
       notify(error.message || "Could not update event stage");
