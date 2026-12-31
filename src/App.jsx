@@ -54,6 +54,7 @@ export default function App() {
   const [investorWithdrawals, setInvestorWithdrawals] = useState([]);
   const [vendors, setVendors] = useState([]);
   const [teamMembers, setTeamMembers] = useState([]);
+  const [companyAccessRole, setCompanyAccessRole] = useState("member");
   const [eventVendors, setEventVendors] = useState([]);
   const [eventTypes, setEventTypes] = useState([]);
   const [quotations, setQuotations] = useState([]);
@@ -97,6 +98,9 @@ export default function App() {
       setInvestorWithdrawals(nextInvestorWithdrawals);
       setVendors(nextVendors);
       setTeamMembers(nextTeamMembers);
+      const { data: nextCompanyAccessRole, error: companyAccessError } = await supabase.rpc("current_company_access_role");
+      if (companyAccessError) throw companyAccessError;
+      setCompanyAccessRole(nextCompanyAccessRole || "member");
       setEventVendors(nextEventVendors);
       setEventTypes(nextEventTypes);
       setQuotations(nextQuotations);
@@ -125,7 +129,7 @@ export default function App() {
       setLoadError("");
       if (nextSession) loadWorkspace();
       else {
-        setClients([]); setEvents([]); setTasks([]); setPayments([]); setExpenses([]); setInvestorTransactions([]); setInvestors([]); setInvestorEventAllocations([]); setVoidedInvestorEventAllocations([]); setInvestorEventSettlements([]); setInvestorWithdrawals([]); setVendors([]); setTeamMembers([]); setEventVendors([]); setEventTypes([]); setQuotations([]);
+        setClients([]); setEvents([]); setTasks([]); setPayments([]); setExpenses([]); setInvestorTransactions([]); setInvestors([]); setInvestorEventAllocations([]); setVoidedInvestorEventAllocations([]); setInvestorEventSettlements([]); setInvestorWithdrawals([]); setVendors([]); setTeamMembers([]); setCompanyAccessRole("member"); setEventVendors([]); setEventTypes([]); setQuotations([]);
       }
     });
     return () => { active = false; subscription.unsubscribe(); };
@@ -504,7 +508,7 @@ export default function App() {
 
   return (
     <div className="app-shell" onSubmitCapture={validateFormSubmission}>
-      <Sidebar activePage={activePage} isOpen={menuOpen} onNavigate={navigate} onCloseMenu={() => setMenuOpen(false)} user={session?.user} teamMembers={teamMembers} onCreateEvent={() => { setEditingEvent(null); setModalOpen(true); }} />
+      <Sidebar activePage={activePage} isOpen={menuOpen} onNavigate={navigate} onCloseMenu={() => setMenuOpen(false)} user={session?.user} teamMembers={teamMembers} companyAccessRole={companyAccessRole} onCreateEvent={() => { setEditingEvent(null); setModalOpen(true); }} />
       <main className="main">
         <Topbar theme={theme} onThemeChange={setTheme} page={activePage} onMenuToggle={() => setMenuOpen((open) => !open)} onNotify={() => notify("You're all caught up on notifications")} onSignOut={() => supabase.auth.signOut()} />
         <div className="content">
