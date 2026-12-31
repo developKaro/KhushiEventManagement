@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { validateFormSubmission } from "../utils/formValidation.js";
 
 export default function AuthPage({ supabase, configured }) {
   const [mode, setMode] = useState("signin");
@@ -36,7 +37,7 @@ export default function AuthPage({ supabase, configured }) {
 
   return (
     <main className="auth-screen">
-      <form className="auth-card" onSubmit={submit}>
+      <form className="auth-card" onSubmitCapture={validateFormSubmission} onSubmit={submit}>
         <img className="auth-logo" src="/logo-transparent.png" alt="Khushi Event Creations" />
         <h1>{mode === "signin" ? "Welcome back" : mode === "signup" ? "Create your account" : "Reset your password"}</h1>
         <p className="auth-copy">{mode === "forgot" ? "We’ll email you a secure link to choose a new password." : "Sign in to manage your clients, events and payments."}</p>
