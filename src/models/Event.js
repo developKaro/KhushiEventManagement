@@ -21,7 +21,7 @@ const toRow = (event) => {
     event_date: event.date || event.eventDate || event.event_date,
     venue: cleanText(event.venue) || null,
     budget: Number(event.budget) || 0,
-    status: event.status || "Planning",
+    status: event.status || "New",
   };
 };
 
@@ -42,7 +42,7 @@ export function createEventModel(supabase) {
     },
 
     async create(event) {
-      const payload = toRow(event);
+      const payload = toRow({ ...event, status: "New" });
       if (!payload.event_date) throw new Error("Event date is required.");
       const row = await run(table().insert(payload).select("*").single());
       return fromRow(row);
