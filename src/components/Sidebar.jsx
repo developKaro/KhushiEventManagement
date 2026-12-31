@@ -3,11 +3,11 @@ const navGroups = [
     label: "Workspace",
     items: [
       ["Overview", "◫"],
-      ["Events", "▦"],
-      ["Tasks & checklist", "☑"],
       ["Clients", "♙"],
-      ["Quotations", "▧"],
+      ["Events", "▦"],
       ["Vendors", "◇"],
+      ["Quotations", "▧"],
+      ["Tasks & checklist", "☑"],
     ],
   },
   {
