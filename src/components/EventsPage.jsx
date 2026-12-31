@@ -41,7 +41,7 @@ export default function EventsPage({ events, clients, payments, currentYear, onO
             <label className="search"><span className="sr-only">Search events</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search event, client, venue" /></label>
             <label className="sr-only" htmlFor="events-status-filter">Filter events by status</label>
             <select id="events-status-filter" className="filter" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
-              {["All statuses", "Planning", "Confirmed", "Pending", "Completed"].map((status) => <option key={status}>{status}</option>)}
+              {["All statuses", "New", "Confirmed", "Inprogress", "Completed"].map((status) => <option key={status}>{status}</option>)}
             </select>
           </div>
         </div>
@@ -55,7 +55,7 @@ export default function EventsPage({ events, clients, payments, currentYear, onO
                 <tr key={event.id}>
                   <td><button type="button" className="client-name-link" onClick={() => onOpenEvent(event.id)}>{event.name}</button></td>
                   <td>{client?.name || event.client || "Client"}</td><td>{formatDate(event.date)}</td><td>{event.venue || "—"}</td>
-                  <td><span className={`event-status-badge ${(event.status || "Planning").toLowerCase().replaceAll(" ", "-")}`}>{event.status || "Planning"}</span></td>
+                  <td><span className={`event-status-badge ${(event.status || "New").toLowerCase().replaceAll(" ", "-")}`}>{event.status || "Planning"}</span></td>
                   <td className="payment-amount">{formatMoney(event.budget)}</td>
                   <td><div className="record-actions"><button type="button" className="client-action" onClick={() => onOpenEvent(event.id)}>Overview →</button><button type="button" className="client-action" onClick={() => onEditEvent(event)}>Edit</button></div></td>
                 </tr>
