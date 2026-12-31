@@ -22,6 +22,7 @@ import PendingVendorPayments from "./components/PendingVendorPayments.jsx";
 import CompanyExpensesPage from "./components/CompanyExpensesPage.jsx";
 import { createModels } from "./models/index.js";
 import { supabase, supabaseConfigured } from "./lib/supabase.js";
+import { validateFormSubmission } from "./utils/formValidation.js";
 
 const dateLabel = new Intl.DateTimeFormat("en-IN", {
   weekday: "long", day: "numeric", month: "long", year: "numeric",
@@ -497,7 +498,7 @@ export default function App() {
   if (!session) return <><AuthPage supabase={supabase} configured={supabaseConfigured} /><Toast message={toastMessage} /></>;
 
   return (
-    <div className="app-shell">
+    <div className="app-shell" onSubmitCapture={validateFormSubmission}>
       <Sidebar activePage={activePage} isOpen={menuOpen} onNavigate={navigate} onCloseMenu={() => setMenuOpen(false)} user={session?.user} teamMembers={teamMembers} onCreateEvent={() => { setEditingEvent(null); setModalOpen(true); }} />
       <main className="main">
         <Topbar theme={theme} onThemeChange={setTheme} page={activePage} onMenuToggle={() => setMenuOpen((open) => !open)} onNotify={() => notify("You're all caught up on notifications")} onSignOut={() => supabase.auth.signOut()} />
