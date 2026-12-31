@@ -43,7 +43,9 @@ export default function EventOverviewPage({ event, client, payments, expenses, q
   const investorPendingSettlement = eventAllocations.reduce((sum, item) => settlementsById.has(String(item.id)) ? sum : sum + (Number(item.allocatedAmount) || 0) + allocationReturn(item), 0);
   const clientFullyPaid = totalCost > 0 && totalPaid >= totalCost;
   const finalised = event.status === "Completed" && clientFullyPaid && vendorPending === 0 && eventAllocations.every((item) => settlementsById.has(String(item.id)));
-  const estimatedProfit = totalCost - committedEventCosts - totalInvestorRepayment;
+  // Investor funding is tracked separately from operating profit.
+  const estimatedProfit = totalCost - committedEventCosts;
+  const finalProfitAfterReturn = estimatedProfit - investorInterest;
   const cashProfit = totalPaid - totalExpenses;
   const formatAmount = (value) => Number(value) === 0 ? "₹0" : formatMoney(value);
   const sortedPayments = [...payments].sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
@@ -121,10 +123,11 @@ export default function EventOverviewPage({ event, client, payments, expenses, q
         <div className="detail-summary-card"><span>Investor total at settlement</span><strong>{formatAmount(investorPrincipal + investorInterest)}</strong></div>
         <div className="detail-summary-card"><span>Investor amount settled</span><strong>{formatAmount(investorSettled)}</strong></div>
         <div className="detail-summary-card"><span>Investor settlement pending</span><strong>{formatAmount(investorPendingSettlement)}</strong></div>
-        <div className="detail-summary-card"><span>{finalised ? "Final profit after investor repayment" : "Projected profit after investor repayment"}</span><strong>{formatAmount(estimatedProfit)}</strong></div>
+        <div className="detail-summary-card"><span>Projected profit</span><strong>{formatAmount(estimatedProfit)}</strong></div>
+        {finalised && <div className="detail-summary-card"><span>Final profit after investor return</span><strong>{formatAmount(finalProfitAfterReturn)}</strong></div>}
         <div className="detail-summary-card"><span>Client receipts less expenses</span><strong>{formatAmount(cashProfit)}</strong></div>
       </section>
-      <p className="modal-subtitle">Projected profit = event total − vendor agreed costs − other expenses − investor principal − investor interest. This is the amount remaining after the full investor repayment, not accounting operating profit. Client receipts less expenses excludes investor funding and payouts.</p>
+      <p className="modal-subtitle">Projected profit = approved quotation total − vendor agreed costs − other event expenses. Investor principal and returns are tracked separately and do not reduce projected profit. Final profit after investor return deducts only the investor interest once settlement is complete.</p>
 
       <section className="panel client-tabs-panel">
         <div className="client-tab-list" role="tablist" aria-label="Event records">
@@ -175,7 +178,8 @@ export default function EventOverviewPage({ event, client, payments, expenses, q
                 <div className="client-info-item"><span>Investor principal (allocated)</span><strong>{formatAmount(investorPrincipal)}</strong></div>
                 <div className="client-info-item"><span>Investor return (interest)</span><strong>{formatAmount(investorInterest)}</strong></div>
                 <div className="client-info-item"><span>Total investor repayment</span><strong>{formatAmount(totalInvestorRepayment)}</strong></div>
-                <div className="client-info-item"><span>{finalised ? "Final profit after investor repayment" : "Projected profit after investor repayment"}</span><strong>{formatAmount(estimatedProfit)}</strong></div>
+                <div className="client-info-item"><span>Projected profit</span><strong>{formatAmount(estimatedProfit)}</strong></div>
+                {finalised && <div className="client-info-item"><span>Final profit after investor return</span><strong>{formatAmount(finalProfitAfterReturn)}</strong></div>}
               </div>
             </section>
           </div>
