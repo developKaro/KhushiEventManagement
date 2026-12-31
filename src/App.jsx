@@ -594,6 +594,8 @@ export default function App() {
             <ClientsPage clients={clients} events={events} payments={payments} eventTypes={eventTypes} quotations={quotations} onSaveQuotation={saveQuotation} onLoadQuotationAudit={loadQuotationAudit} onSave={saveClient} onNotify={notify} onAddEvent={(data) => saveEvent(data)} onUpdateEvent={updateEvent} onDeleteEvent={deleteEvent} onAddPayment={addPayment} onUpdatePayment={updatePayment} onDeletePayment={deletePayment} />
           ) : activePage === "Quotations" ? (
             <QuotationsPage clients={clients} events={events} quotations={quotations} onSaveQuotation={saveQuotation} onLoadQuotationAudit={loadQuotationAudit} />
+          ) : activePage === "Reports" || activePage === "Tasks & checklist" ? (
+            <section className="welcome"><div><h1>{activePage}</h1></div></section>
           ) : <>
             <section className="welcome"><div><div className="eyebrow">{dateLabel}</div><h1>Event dashboard</h1><p>Your payments, event progress, and annual receipts at a glance.</p></div></section>
             <StatsGrid
