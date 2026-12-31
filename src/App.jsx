@@ -577,7 +577,7 @@ export default function App() {
     <div className="app-shell" onSubmitCapture={validateFormSubmission}>
       <Sidebar activePage={activePage} isOpen={menuOpen} onNavigate={navigate} onCloseMenu={() => setMenuOpen(false)} user={session?.user} teamMembers={teamMembers} companyAccessRole={companyAccessRole} onCreateEvent={() => { setEditingEvent(null); setModalOpen(true); }} />
       <main className="main">
-        <Topbar theme={theme} onThemeChange={setTheme} page={activePage} onMenuToggle={() => setMenuOpen((open) => !open)} onNotify={() => notify("You're all caught up on notifications")} onSignOut={() => supabase.auth.signOut()} />
+        <Topbar theme={theme} onThemeChange={setTheme} page={activePage} user={session?.user} teamMembers={teamMembers} onMenuToggle={() => setMenuOpen((open) => !open)} onNotify={() => notify("Notifications are up to date")} onSignOut={() => supabase.auth.signOut()} />
         <div className="content">
           {loadError && <div className="workspace-alert" role="alert">{loadError}</div>}
           {loading && <div className="workspace-loading" role="status">Loading your workspace.</div>}
