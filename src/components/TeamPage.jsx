@@ -19,7 +19,7 @@ function Detail({ label, value }) {
   return <div className="client-info-item"><span>{label}</span><strong>{value || "Not provided"}</strong></div>;
 }
 
-export default function TeamPage({ members, userId, onSave, onDelete }) {
+export default function TeamPage({ members, userId, companyAccessRole = "member", onSave, onDelete }) {
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState("All statuses");
   const [selectedId, setSelectedId] = useState(null);
@@ -27,7 +27,7 @@ export default function TeamPage({ members, userId, onSave, onDelete }) {
   const [formTab, setFormTab] = useState(tabs[0]);
   const [detailTab, setDetailTab] = useState(tabs[0]);
   const [busy, setBusy] = useState(false);
-  const isAdmin = members.some((member) => String(member.ownerId) === String(userId));
+  const isAdmin = ["owner", "admin"].includes(String(companyAccessRole).toLowerCase()) || members.some((member) => String(member.ownerId) === String(userId));
   const visibleMembers = useMemo(() => (isAdmin ? members : members.filter((member) => String(member.authUserId) === String(userId))), [isAdmin, members, userId]);
   const selected = visibleMembers.find((member) => String(member.id) === String(selectedId));
   const filtered = visibleMembers.filter((member) => (
