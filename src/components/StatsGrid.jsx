@@ -54,7 +54,7 @@ export default function StatsGrid({
         <div className="stats">
           {card("Investor investment", compactMoney(investorInvestment), "₹", "blue", "Total investor contributions")}
           {card("Returned to investors", compactMoney(investorReturned), "↙", "gold", "Total repayments recorded")}
-          {card("Investor returnable", compactMoney(investorReturnable), "₹", "rose", "Investment less repayments")}
+          {card("Investor returnable", compactMoney(investorReturnable), "₹", "rose", "Outstanding principal + agreed return")}
         </div>
       </section>
     </div>
