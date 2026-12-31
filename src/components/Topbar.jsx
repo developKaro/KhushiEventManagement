@@ -8,7 +8,7 @@ export default function Topbar({ page, theme, onThemeChange, onMenuToggle, onNot
     || linkedEmployee?.name
     || "My account";
   const initials = accountName
-    .split(/[\\s@._-]+/)
+    .split(/[\s@._-]+/)
     .filter(Boolean)
     .slice(0, 2)
     .map((part) => part[0].toUpperCase())
