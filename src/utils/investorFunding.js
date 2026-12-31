@@ -20,3 +20,11 @@ export function availablePrincipal(investorId, transactions, allocations, settle
     .reduce((sum, item) => sum + (Number(item.principalComponent) || 0), 0);
   return Math.max(roundMoney(sumTypes(["Investment", "Top-up", "Principal Adjustment"]) - sumTypes(["Return"]) - withdrawn - allocated), 0);
 }
+
+// An event settlement returns principal to the investor's available balance and
+// credits earned interest. An external withdrawal is a separate transaction.
+export function allocationSettlementStatus(event, settlement) {
+  if (settlement) return "Settled";
+  if (event?.status === "Completed") return "Awaiting settlement";
+  return "In progress";
+}

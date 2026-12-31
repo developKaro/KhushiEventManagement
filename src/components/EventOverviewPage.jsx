@@ -8,7 +8,7 @@ const formatDate = (value) => value
   ? new Date(`${value}T12:00:00`).toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })
   : "Date not set";
 
-export default function EventOverviewPage({ event, client, payments, expenses, quotations, vendors, eventVendors, onAddVendorToEvent, onRecordVendorPayment, onRemoveEventVendor, investors, investorTransactions, investorEventAllocations, investorEventSettlements, investorWithdrawals, onSaveInvestorEventAllocation, onRecordInvestorWithdrawal, onVoidInvestorEventAllocation, voidedInvestorEventAllocations, onViewInvestors, onAddPayment, onUpdatePayment, onDeletePayment, onBack, onEdit }) {
+export default function EventOverviewPage({ event, client, payments, expenses, quotations, vendors, eventVendors, onAddVendorToEvent, onRecordVendorPayment, onRemoveEventVendor, investors, investorTransactions, investorEventAllocations, investorEventSettlements, investorWithdrawals, onSaveInvestorEventAllocation, onVoidInvestorEventAllocation, voidedInvestorEventAllocations, onViewInvestors, onAddPayment, onUpdatePayment, onDeletePayment, onBack, onEdit }) {
   const [activeTab, setActiveTab] = useState("Overview");
   const [paymentEditor, setPaymentEditor] = useState(null);
   const paymentEvents = useMemo(() => [event], [event]);
@@ -35,12 +35,14 @@ export default function EventOverviewPage({ event, client, payments, expenses, q
     const paid = expenses.filter((item) => String(item.eventVendorId) === String(link.id)).reduce((total, item) => total + (Number(item.amount) || 0), 0);
     return sum + Math.max((Number(link.agreedCost) || 0) - paid, 0);
   }, 0);
-  const eventPayouts = investorWithdrawals.filter((item) => eventAllocations.some((a) => String(a.id) === String(item.allocationId)));
-  const investorPaid = eventPayouts.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-  const investorPayable = Math.max(investorPrincipal + investorInterest - investorPaid, 0);
-  const clientFullyPaid = totalCost > 0 && totalPaid >= totalCost;
-  const finalised = event.status === "Completed" && clientFullyPaid && vendorPending === 0 && investorPayable === 0;
   const totalInvestorRepayment = investorPrincipal + investorInterest;
+  const investorSettled = eventAllocations.reduce((sum, item) => {
+    const settlement = settlementsById.get(String(item.id));
+    return sum + (settlement ? (Number(settlement.principalReleased) || 0) + (Number(settlement.interestEarned) || 0) : 0);
+  }, 0);
+  const investorPendingSettlement = eventAllocations.reduce((sum, item) => settlementsById.has(String(item.id)) ? sum : sum + (Number(item.allocatedAmount) || 0) + allocationReturn(item), 0);
+  const clientFullyPaid = totalCost > 0 && totalPaid >= totalCost;
+  const finalised = event.status === "Completed" && clientFullyPaid && vendorPending === 0 && eventAllocations.every((item) => settlementsById.has(String(item.id)));
   const estimatedProfit = totalCost - committedEventCosts - totalInvestorRepayment;
   const cashProfit = totalPaid - totalExpenses;
   const formatAmount = (value) => Number(value) === 0 ? "₹0" : formatMoney(value);
@@ -117,8 +119,8 @@ export default function EventOverviewPage({ event, client, payments, expenses, q
         <div className="detail-summary-card"><span>Investor principal for event</span><strong>{formatAmount(investorPrincipal)}</strong></div>
         <div className="detail-summary-card"><span>Investor interest / return</span><strong>{formatAmount(investorInterest)}</strong></div>
         <div className="detail-summary-card"><span>Investor total at settlement</span><strong>{formatAmount(investorPrincipal + investorInterest)}</strong></div>
-        <div className="detail-summary-card"><span>Investor payout recorded</span><strong>{formatAmount(investorPaid)}</strong></div>
-        <div className="detail-summary-card"><span>Investor payout outstanding</span><strong>{formatAmount(investorPayable)}</strong></div>
+        <div className="detail-summary-card"><span>Investor amount settled</span><strong>{formatAmount(investorSettled)}</strong></div>
+        <div className="detail-summary-card"><span>Investor settlement pending</span><strong>{formatAmount(investorPendingSettlement)}</strong></div>
         <div className="detail-summary-card"><span>{finalised ? "Final profit after investor repayment" : "Projected profit after investor repayment"}</span><strong>{formatAmount(estimatedProfit)}</strong></div>
         <div className="detail-summary-card"><span>Client receipts less expenses</span><strong>{formatAmount(cashProfit)}</strong></div>
       </section>
@@ -204,7 +206,7 @@ export default function EventOverviewPage({ event, client, payments, expenses, q
           <div id="event-panel-investors" className="client-tab-content" role="tabpanel" aria-labelledby="event-tab-investors">
             <EventInvestorsTab event={event} investors={investors} transactions={investorTransactions}
               allocations={investorEventAllocations} settlements={investorEventSettlements}
-              withdrawals={investorWithdrawals} clientFullyPaid={clientFullyPaid} onRecordPayout={onRecordInvestorWithdrawal} voidedAllocations={voidedInvestorEventAllocations.filter((item) => String(item.eventId) === String(event.id))} onSave={onSaveInvestorEventAllocation} onVoid={onVoidInvestorEventAllocation} onViewInvestors={onViewInvestors} />
+              withdrawals={investorWithdrawals} voidedAllocations={voidedInvestorEventAllocations.filter((item) => String(item.eventId) === String(event.id))} onSave={onSaveInvestorEventAllocation} onVoid={onVoidInvestorEventAllocation} onViewInvestors={onViewInvestors} />
           </div>
         ) : activeTab === "Payments" ? (
           <div id="event-panel-payments" className="client-tab-content" role="tabpanel" aria-labelledby="event-tab-payments">

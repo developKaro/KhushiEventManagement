@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { formatMoneyExact as formatMoney } from "../utils/formatters.js";
-import { allocationReturn } from "../utils/investorFunding.js";
+import { allocationReturn, allocationSettlementStatus } from "../utils/investorFunding.js";
 import VoidAllocationDialog from "./VoidAllocationDialog.jsx";
 
 const today = () => {
@@ -423,8 +423,8 @@ export default function InvestorsPage({ investors, events, investorTransactions,
                           <td className="payment-amount">{formatMoney(allocation.allocatedAmount)}</td>
                           <td>{Number(allocation.returnPercentage).toLocaleString("en-IN", { maximumFractionDigits: 4 })}%</td>
                           <td>{allocation.settlement ? formatMoney(allocation.settlement.interestEarned) : `Expected ${formatMoney(allocation.expectedReturnAmount)}`}</td>
-                          <td>{allocation.settlement ? "Settled" : "In progress"}</td>
-                          <td><button className="client-action" type="button" disabled={Boolean(allocation.settlement)} onClick={() => openAllocation(allocation)}>Edit terms</button> <button className="client-action danger-action" type="button" disabled={Boolean(allocation.settlement) || event?.status === "Completed"} onClick={() => setVoidingAllocation(allocation)}>Delete</button></td>
+                          <td>{allocationSettlementStatus(event, allocation.settlement)}</td>
+                          <td><button className="client-action" type="button" disabled={Boolean(allocation.settlement) || ["Completed", "Cancelled"].includes(event?.status)} onClick={() => openAllocation(allocation)}>Edit terms</button> <button className="client-action danger-action" type="button" disabled={Boolean(allocation.settlement) || ["Completed", "Cancelled"].includes(event?.status)} onClick={() => setVoidingAllocation(allocation)}>Delete</button></td>
                         </tr>;
                       })}</tbody>
                     </table>

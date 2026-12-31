@@ -601,7 +601,6 @@ export default function App() {
               investorEventSettlements={investorEventSettlements}
               investorWithdrawals={investorWithdrawals}
               onSaveInvestorEventAllocation={saveInvestorEventAllocation}
-              onRecordInvestorWithdrawal={saveInvestorWithdrawal}
               onVoidInvestorEventAllocation={voidInvestorEventAllocation}
               voidedInvestorEventAllocations={voidedInvestorEventAllocations}
               onViewInvestors={() => navigate("Investors")}
