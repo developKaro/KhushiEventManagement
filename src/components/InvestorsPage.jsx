@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import { formatMoneyExact as formatMoney } from "../utils/formatters.js";
+import { allocationReturn } from "../utils/investorFunding.js";
 import VoidAllocationDialog from "./VoidAllocationDialog.jsx";
 
 const today = () => {
@@ -80,12 +81,14 @@ export default function InvestorsPage({ investors, events, investorTransactions,
       .filter((item) => String(item.investorId) === String(investor.id))
       .reduce((sum, item) => sum + (Number(item.interestEarned) || 0), 0);
     const interestWithdrawn = withdrawals.reduce((sum, item) => sum + (Number(item.interestComponent) || 0), 0);
+    const agreedReturn = allocations.reduce((sum, item) => sum + allocationReturn(item, item.settlement), 0);
     const available = Math.max(invested + principalAdjustments - returned - principalWithdrawn - allocated, 0);
     const interestAvailable = Math.max(interestEarned - interestWithdrawn, 0);
+    const returnable = Math.max(invested + principalAdjustments - returned - principalWithdrawn + agreedReturn - interestWithdrawn, 0);
     return {
       investor, transactions, invested, returned, allocations, allocated, withdrawals,
       principalAdjustments, principalWithdrawn, interestEarned, interestWithdrawn, interestAvailable,
-      available, withdrawableTotal: available + interestAvailable,
+      agreedReturn, returnable, available, withdrawableTotal: available + interestAvailable,
     };
   }), [investors, transactionsByInvestor, investorEventAllocations, investorEventSettlements, investorWithdrawals]);
 
@@ -103,7 +106,8 @@ export default function InvestorsPage({ investors, events, investorTransactions,
     available: result.available + item.available,
     interestEarned: result.interestEarned + item.interestEarned,
     withdrawable: result.withdrawable + item.withdrawableTotal,
-  }), { invested: 0, returned: 0, available: 0, interestEarned: 0, withdrawable: 0 });
+    returnable: result.returnable + item.returnable,
+  }), { invested: 0, returned: 0, available: 0, interestEarned: 0, withdrawable: 0, returnable: 0 });
 
   const openCreateProfile = () => {
     setEditingInvestor(null);
@@ -375,6 +379,7 @@ export default function InvestorsPage({ investors, events, investorTransactions,
             <div className="detail-summary-card"><span>Interest earned</span><strong>{formatMoney(selectedSummary.interestEarned)}</strong></div>
             <div className="detail-summary-card"><span>Interest available</span><strong>{formatMoney(selectedSummary.interestAvailable)}</strong></div>
             <div className="detail-summary-card pending-summary"><span>Total withdrawable</span><strong>{formatMoney(selectedSummary.withdrawableTotal)}</strong></div>
+            <div className="detail-summary-card pending-summary"><span>Total returnable incl. return</span><strong>{formatMoney(selectedSummary.returnable)}</strong></div>
           </div>
 
           <section className="panel client-tabs-panel">
@@ -463,6 +468,7 @@ export default function InvestorsPage({ investors, events, investorTransactions,
             <div className="client-summary"><span>Total investment</span><strong>{formatMoney(totals.invested)}</strong></div>
             <div className="client-summary"><span>Available balance</span><strong>{formatMoney(totals.available)}</strong></div>
             <div className="client-summary"><span>Returned</span><strong>{formatMoney(totals.returned)}</strong></div>
+            <div className="client-summary"><span>Total returnable incl. return</span><strong>{formatMoney(totals.returnable)}</strong></div>
           </div>
           <section className="panel clients-panel">
             <div className="panel-head clients-head">
@@ -470,11 +476,11 @@ export default function InvestorsPage({ investors, events, investorTransactions,
               <label className="search"><span className="sr-only">Search investors</span><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search investor, ID, email" /></label>
             </div>
             {filtered.length ? <div className="payment-table-wrap"><table className="payment-table">
-              <thead><tr><th>Investor ID</th><th>Name</th><th>Status / KYC</th><th>Invested</th><th>Available</th><th>Open</th></tr></thead>
-              <tbody>{filtered.map(({ investor, invested, available }) => (
+              <thead><tr><th>Investor ID</th><th>Name</th><th>Status / KYC</th><th>Invested</th><th>Available</th><th>Returnable incl. return</th><th>Open</th></tr></thead>
+              <tbody>{filtered.map(({ investor, invested, available, returnable }) => (
                 <tr key={investor.id}>
                   <td>{investor.investorCode}</td><td><button className="client-name-link" type="button" onClick={() => selectInvestor(investor)}>{investor.name}</button></td>
-                  <td>{investor.status} · {investor.kycStatus}</td><td className="payment-amount">{formatMoney(invested)}</td><td>{formatMoney(available)}</td>
+                  <td>{investor.status} · {investor.kycStatus}</td><td className="payment-amount">{formatMoney(invested)}</td><td>{formatMoney(available)}</td><td className="payment-amount">{formatMoney(returnable)}</td>
                   <td><button className="client-action" type="button" onClick={() => selectInvestor(investor)}>Overview →</button></td>
                 </tr>
               ))}</tbody>
