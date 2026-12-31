@@ -75,7 +75,7 @@ export default function ClientModal({ client, onClose, onSave }) {
             <div className="field full"><label htmlFor="client-name">Client name *</label><input className="control" id="client-name" value={form.name} onChange={update("name")} required autoFocus /></div>
           )}
 
-          <div className="field"><label htmlFor="client-phone">Phone</label><input className="control" id="client-phone" value={form.phone} onChange={update("phone")} /></div>
+          <div className="field"><label htmlFor="client-phone">Phone</label><input className="control" id="client-phone" type="tel" value={form.phone} onChange={update("phone")} /></div>
           <div className="field"><label htmlFor="client-email">Email</label><input className="control" id="client-email" type="email" value={form.email} onChange={update("email")} /></div>
           <div className="field"><label htmlFor="client-source">Source</label><select className="control" id="client-source" value={form.source} onChange={update("source")}>{["Referral", "Website", "Instagram", "Walk-in", "Partner", "Other"].map((source) => <option key={source}>{source}</option>)}</select></div>
           <div className="field"><label htmlFor="client-status">Status</label><select className="control" id="client-status" value={form.status} onChange={update("status")}><option>Active</option><option>Inactive</option></select></div>
