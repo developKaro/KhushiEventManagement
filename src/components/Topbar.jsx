@@ -1,6 +1,19 @@
 import { THEME_OPTIONS } from "../theme.js";
 
-export default function Topbar({ page, theme, onThemeChange, onMenuToggle, onNotify, onSignOut }) {
+export default function Topbar({ page, theme, onThemeChange, onMenuToggle, onNotify, onSignOut, user, teamMembers = [] }) {
+  const linkedEmployee = teamMembers.find((member) => String(member.authUserId) === String(user?.id));
+  const accountName = user?.user_metadata?.full_name
+    || user?.user_metadata?.name
+    || user?.user_metadata?.display_name
+    || linkedEmployee?.name
+    || "My account";
+  const initials = accountName
+    .split(/[\\s@._-]+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("") || "U";
+
   return (
     <header className="topbar">
       <div className="topbar-left">
@@ -18,7 +31,7 @@ export default function Topbar({ page, theme, onThemeChange, onMenuToggle, onNot
           ♧<i className="notif-dot" />
         </button>
         <button className="sign-out-button" onClick={onSignOut}>Sign out</button>
-        <div className="avatar">SS</div>
+        <div className="avatar" aria-label={accountName} title={accountName}>{initials}</div>
       </div>
     </header>
   );
