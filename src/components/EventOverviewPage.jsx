@@ -174,7 +174,7 @@ export default function EventOverviewPage({ event, client, payments, expenses, q
           </div>
         ) : activeTab === "Vendors" ? (
           <div id="event-panel-vendors" className="client-tab-content" role="tabpanel" aria-labelledby="event-tab-vendors">
-            <div className="client-tab-heading"><div><h2>Event vendors</h2><p>Track agreed amounts and vendor payments as event expenses.</p></div><button className="primary" type="button" onClick={() => setVendorFormOpen((open) => !open)}><span className="plus">+</span>{vendorFormOpen ? "Close form" : "Add vendor"}</button></div>
+            <div className="client-tab-heading"><div><h2>Event vendors</h2><p>Track agreed amounts and vendor payments as event expenses.</p>{!["Confirmed", "Inprogress"].includes(event.status) && <p className="modal-subtitle">A confirmed quotation is required before adding vendors.</p>}</div><button className="primary" type="button" disabled={!["Confirmed", "Inprogress"].includes(event.status)} onClick={() => setVendorFormOpen((open) => !open)}><span className="plus">+</span>{vendorFormOpen ? "Close form" : "Add vendor"}</button></div>
             {vendorFormOpen && <form className="client-profile-panel" onSubmit={addVendor}>
               <div className="form-grid">
                 <div className="field full"><label>Vendor source</label><div className="top-actions"><button className={vendorMode === "existing" ? "primary" : "secondary"} type="button" onClick={() => setVendorMode("existing")}>Choose existing vendor</button><button className={vendorMode === "new" ? "primary" : "secondary"} type="button" onClick={() => setVendorMode("new")}>Create new vendor</button></div></div>
