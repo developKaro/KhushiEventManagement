@@ -14,7 +14,7 @@ export function validateFormSubmission(event) {
     const phone = field.value.trim();
     if (field.type === "tel" && phone
       && (!/^\+?[0-9()\s.-]+$/.test(phone) || phone.replace(/\D/g, "").length < 7 || phone.replace(/\D/g, "").length > 15)) {
-      field.setCustomValidity("Enter a valid phone number (7–20 digits, spaces, or +()- allowed).");
+      field.setCustomValidity("Enter a valid phone number (7–15 digits, spaces, or +()- allowed).");
     }
   }
 
@@ -23,4 +23,9 @@ export function validateFormSubmission(event) {
     event.stopPropagation();
     form.reportValidity();
   }
+}
+
+export function clearFieldValidation(event) {
+  const field = event.target;
+  if (typeof field?.setCustomValidity === "function") field.setCustomValidity("");
 }

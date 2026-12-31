@@ -14,7 +14,7 @@ export default function UpcomingEvents({ events, query, status, onQueryChange, o
           <label className="search"><span className="sr-only">Search events</span><input value={query} onChange={(event) => onQueryChange(event.target.value)} placeholder="Search events" /></label>
           <label className="sr-only" htmlFor="event-status">Filter events</label>
           <select id="event-status" className="filter" value={status} onChange={(event) => onStatusChange(event.target.value)}>
-            <option>All events</option><option>Confirmed</option><option>Planning</option><option>Pending</option>
+            <option>All events</option><option>New</option><option>Confirmed</option><option>Inprogress</option><option>Completed</option>
           </select>
         </div>
       </div>

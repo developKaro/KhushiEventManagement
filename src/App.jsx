@@ -22,7 +22,7 @@ import PendingVendorPayments from "./components/PendingVendorPayments.jsx";
 import CompanyExpensesPage from "./components/CompanyExpensesPage.jsx";
 import { createModels } from "./models/index.js";
 import { supabase, supabaseConfigured } from "./lib/supabase.js";
-import { validateFormSubmission } from "./utils/formValidation.js";
+import { validateFormSubmission, clearFieldValidation } from "./utils/formValidation.js";
 import { allocationReturn } from "./utils/investorFunding.js";
 
 const dateLabel = new Intl.DateTimeFormat("en-IN", {
@@ -471,9 +471,7 @@ export default function App() {
       const saved = quotationData.id
         ? await models.quotations.update(quotationData.id, quotationData)
         : await models.quotations.create(quotationData);
-      const nextQuotations = quotationData.id
-        ? quotations.map((item) => item.id === saved.id ? saved : item)
-        : [saved, ...quotations];
+      const nextQuotations = await models.quotations.list();
       setQuotations(nextQuotations);
 
       const affectedEventIds = [...new Set([previous?.eventId, saved.eventId].filter(Boolean))];
@@ -489,7 +487,7 @@ export default function App() {
         // The quotation save succeeded; the event total will refresh on the next data load.
       }
 
-      await syncEventStage(saved.eventId, { quotations: nextQuotations });
+      for (const eventId of affectedEventIds) await syncEventStage(eventId, { quotations: nextQuotations });
       notify(quotationData.id ? "Quotation updated" : "Quotation created");
       return saved;
     } catch (error) { notify(error.message || "Could not save quotation"); }
@@ -575,7 +573,7 @@ export default function App() {
   if (!session) return <><AuthPage supabase={supabase} configured={supabaseConfigured} /><Toast message={toastMessage} /></>;
 
   return (
-    <div className="app-shell" onSubmitCapture={validateFormSubmission}>
+    <div className="app-shell" onSubmitCapture={validateFormSubmission} onInputCapture={clearFieldValidation} onChangeCapture={clearFieldValidation}>
       <Sidebar activePage={activePage} isOpen={menuOpen} onNavigate={navigate} onCloseMenu={() => setMenuOpen(false)} user={session?.user} teamMembers={teamMembers} companyAccessRole={companyAccessRole} onCreateEvent={() => { setEditingEvent(null); setModalOpen(true); }} />
       <main className="main">
         <Topbar theme={theme} onThemeChange={setTheme} page={activePage} user={session?.user} teamMembers={teamMembers} onMenuToggle={() => setMenuOpen((open) => !open)} onNotify={() => notify("Notifications are up to date")} onSignOut={() => supabase.auth.signOut()} />
@@ -690,7 +688,7 @@ export default function App() {
               <PendingVendorPayments vendors={vendors} events={events} eventVendors={eventVendors} expenses={expenses} onOpenEvent={setSelectedEventId} onViewVendors={() => navigate("Vendors")} />
             </div><div className="side-column">
               <PriorityTasks tasks={tasks} onToggleTask={toggleTask} onSeeAll={() => navigate("Tasks & checklist")} />
-              <BudgetSnapshot onNavigate={navigate} onAction={(action) => notify(`${action} - workspace is ready`)} />
+              <BudgetSnapshot onNavigate={navigate} events={events} expenses={expenses} eventVendors={eventVendors} />
             </div></div>
             <footer className="footer-note">Made for the moments that matter � Khushi Event Creations</footer>
           </>}

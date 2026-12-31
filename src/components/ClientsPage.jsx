@@ -22,11 +22,10 @@ export default function ClientsPage({ clients, events, payments, eventTypes = []
     const searchText = `${client.name} ${client.companyName ?? ""} ${client.gstDetails ?? ""} ${client.email} ${client.phone} ${client.source}`.toLowerCase();
     return searchText.includes(query.toLowerCase()) && (status === "All clients" || client.status === status);
   }), [clients, query, status]);
-  const save = (client) => {
-    onSave(client);
-    setAdding(false);
-    setEditing(null);
-    onNotify("Client saved");
+  const save = async (client) => {
+    const saved = await onSave(client);
+    if (saved) { setAdding(false); setEditing(null); }
+    return saved;
   };
 
   if (selectedClient) {
