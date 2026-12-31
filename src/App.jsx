@@ -155,10 +155,42 @@ export default function App() {
     } catch (error) { notify(error.message || "Could not save client"); }
   };
 
+  const syncEventStage = async (eventId, snapshots = {}) => {
+    const currentEvent = events.find((item) => String(item.id) === String(eventId));
+    if (!currentEvent) return null;
+    const links = (snapshots.eventVendors || eventVendors).filter((item) => String(item.eventId) === String(eventId));
+    const quoteRows = snapshots.quotations || quotations;
+    const expenseRows = snapshots.expenses || expenses;
+    let nextStatus;
+    if (links.length) {
+      const allVendorPaymentsComplete = links.every((link) => {
+        const paid = expenseRows.filter((expense) => String(expense.eventVendorId) === String(link.id))
+          .reduce((sum, expense) => sum + (Number(expense.amount) || 0), 0);
+        return paid >= (Number(link.agreedCost) || 0);
+      });
+      nextStatus = allVendorPaymentsComplete ? "Completed" : "Inprogress";
+    } else {
+      nextStatus = quoteRows.some((quotation) => String(quotation.eventId) === String(eventId) && quotation.status === "Confirmed")
+        ? "Confirmed"
+        : "New";
+    }
+    if (currentEvent.status === nextStatus) return currentEvent;
+    try {
+      const saved = await models.events.update(currentEvent.id, { status: nextStatus });
+      setEvents((rows) => rows.map((row) => String(row.id) === String(saved.id)
+        ? { ...saved, client: clients.find((item) => String(item.id) === String(saved.clientId))?.name || row.client }
+        : row));
+      return saved;
+    } catch (error) {
+      notify(error.message || "Could not update event stage");
+      return null;
+    }
+  };
+
   const saveEvent = async (eventData, closeModal = false) => {
     try {
       const client = clients.find((item) => String(item.id) === String(eventData.clientId));
-      const saved = await models.events.create({ ...eventData, client: client?.name || client?.companyName });
+      const saved = await models.events.create({ ...eventData, status: "New", client: client?.name || client?.companyName });
       setEvents((current) => [...current, saved]);
       if (closeModal) setModalOpen(false);
       notify("Event saved to Supabase");
@@ -193,6 +225,10 @@ export default function App() {
         newlyCreatedVendor = vendor;
         setVendors((current) => [vendor, ...current]);
       }
+      const event = events.find((item) => String(item.id) === String(data.eventId));
+      if (!event || !["Confirmed", "Inprogress"].includes(event.status)) {
+        throw new Error("A confirmed quotation is required before adding a vendor.");
+      }
       const saved = await models.eventVendors.create({
         eventId: data.eventId,
         vendorId: vendor.id,
@@ -201,7 +237,9 @@ export default function App() {
         status: data.status,
         notes: data.notes,
       });
-      setEventVendors((current) => [saved, ...current]);
+      const nextEventVendors = [saved, ...eventVendors];
+      setEventVendors(nextEventVendors);
+      await syncEventStage(data.eventId, { eventVendors: nextEventVendors });
       notify("Vendor added to event");
       return saved;
     } catch (error) {
@@ -218,7 +256,9 @@ export default function App() {
     }
     try {
       await models.eventVendors.remove(link.id);
-      setEventVendors((current) => current.filter((item) => String(item.id) !== String(link.id)));
+      const nextEventVendors = eventVendors.filter((item) => String(item.id) !== String(link.id));
+      setEventVendors(nextEventVendors);
+      await syncEventStage(link.eventId, { eventVendors: nextEventVendors });
       notify("Vendor removed from event");
     } catch (error) { notify(error.message || "Could not remove vendor from event"); }
   };
@@ -320,9 +360,11 @@ export default function App() {
       const saved = data.id
         ? await models.expenses.update(data.id, data)
         : await models.expenses.create(data);
-      setExpenses((current) => data.id
-        ? current.map((item) => item.id === saved.id ? saved : item)
-        : [saved, ...current]);
+      const nextExpenses = data.id
+        ? expenses.map((item) => item.id === saved.id ? saved : item)
+        : [saved, ...expenses];
+      setExpenses(nextExpenses);
+      if (saved.eventVendorId) await syncEventStage(saved.eventId, { expenses: nextExpenses });
       notify(data.id ? "Expense updated" : "Expense recorded");
       return saved;
     } catch (error) { notify(error.message || "Could not save expense"); }
@@ -331,7 +373,9 @@ export default function App() {
   const deleteExpense = async (data) => {
     try {
       await models.expenses.remove(data.id);
-      setExpenses((current) => current.filter((item) => item.id !== data.id));
+      const nextExpenses = expenses.filter((item) => item.id !== data.id);
+      setExpenses(nextExpenses);
+      if (data.eventVendorId) await syncEventStage(data.eventId, { expenses: nextExpenses });
       notify("Expense deleted");
     } catch (error) { notify(error.message || "Could not delete expense"); }
   };
@@ -405,9 +449,10 @@ export default function App() {
       const saved = quotationData.id
         ? await models.quotations.update(quotationData.id, quotationData)
         : await models.quotations.create(quotationData);
-      setQuotations((current) => quotationData.id
-        ? current.map((item) => item.id === saved.id ? saved : item)
-        : [saved, ...current]);
+      const nextQuotations = quotationData.id
+        ? quotations.map((item) => item.id === saved.id ? saved : item)
+        : [saved, ...quotations];
+      setQuotations(nextQuotations);
 
       const affectedEventIds = [...new Set([previous?.eventId, saved.eventId].filter(Boolean))];
       try {
@@ -422,6 +467,7 @@ export default function App() {
         // The quotation save succeeded; the event total will refresh on the next data load.
       }
 
+      await syncEventStage(saved.eventId, { quotations: nextQuotations });
       notify(quotationData.id ? "Quotation updated" : "Quotation created");
       return saved;
     } catch (error) { notify(error.message || "Could not save quotation"); }
