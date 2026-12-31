@@ -23,6 +23,7 @@ import CompanyExpensesPage from "./components/CompanyExpensesPage.jsx";
 import { createModels } from "./models/index.js";
 import { supabase, supabaseConfigured } from "./lib/supabase.js";
 import { validateFormSubmission } from "./utils/formValidation.js";
+import { allocationReturn } from "./utils/investorFunding.js";
 
 const dateLabel = new Intl.DateTimeFormat("en-IN", {
   weekday: "long", day: "numeric", month: "long", year: "numeric",
@@ -470,8 +471,12 @@ export default function App() {
     .reduce((sum, item) => sum + (Number(item.interestEarned) || 0), 0);
   const investorInterestWithdrawn = investorWithdrawals
     .reduce((sum, item) => sum + (Number(item.interestComponent) || 0), 0);
+  const settlementsByAllocation = new Map(investorEventSettlements.map((item) => [String(item.allocationId), item]));
+  const investorAgreedReturn = investorEventAllocations.reduce((sum, item) => (
+    sum + allocationReturn(item, settlementsByAllocation.get(String(item.id)))
+  ), 0);
   const investorReturnable = Math.max(
-    investorInvestment + investorPrincipalAdjustments - investorReturned - investorPrincipalWithdrawn + investorInterestEarned - investorInterestWithdrawn,
+    investorInvestment + investorPrincipalAdjustments - investorReturned - investorPrincipalWithdrawn + investorAgreedReturn - investorInterestWithdrawn,
     0,
   );
   const currentYearEventIds = new Set(currentYearEvents.map((event) => String(event.id)));
