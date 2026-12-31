@@ -1,4 +1,4 @@
-import { formatMoney } from "../utils/formatters.js";
+import { formatMoneyExact as formatMoney } from "../utils/formatters.js";
 
 export default function PendingVendorPayments({ vendors, events, eventVendors, expenses, onOpenEvent, onViewVendors }) {
   const vendorById = new Map(vendors.map((vendor) => [String(vendor.id), vendor]));
