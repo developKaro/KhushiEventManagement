@@ -1,6 +1,6 @@
 import { formatDayMonth, formatMoney } from "../utils/formatters.js";
 
-export default function UpcomingEvents({ events, query, status, onQueryChange, onStatusChange, onViewAll }) {
+export default function UpcomingEvents({ events, query, status, onQueryChange, onStatusChange, onOpenEvent, onViewAll }) {
   const filtered = events
     .filter((event) => status === "All events" || event.status === status)
     .filter((event) => `${event.name} ${event.client} ${event.venue}`.toLowerCase().includes(query.toLowerCase()))
@@ -22,7 +22,21 @@ export default function UpcomingEvents({ events, query, status, onQueryChange, o
         {filtered.length ? filtered.slice(0, 6).map((event) => {
           const date = formatDayMonth(event.date);
           return (
-            <article className="event" key={event.id}>
+            <article
+              className="event"
+              key={event.id}
+              role="button"
+              tabIndex={0}
+              aria-label={`Open ${event.name} event overview`}
+              onClick={() => onOpenEvent?.(event.id)}
+              onKeyDown={(keyEvent) => {
+                if (keyEvent.key === "Enter" || keyEvent.key === " ") {
+                  keyEvent.preventDefault();
+                  onOpenEvent?.(event.id);
+                }
+              }}
+              style={{ cursor: "pointer" }}
+            >
               <div className="date-badge"><b>{date.day}</b><span>{date.month}</span></div>
               <div className="event-main">
                 <div className="event-name">{event.name}</div>
