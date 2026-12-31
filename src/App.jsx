@@ -85,8 +85,28 @@ export default function App() {
         ...event,
         client: nextClients.find((client) => String(client.id) === String(event.clientId))?.name || "Client",
       }));
+      const stagedEvents = nextEvents.map((event) => {
+        const links = nextEventVendors.filter((link) => String(link.eventId) === String(event.id));
+        let nextStatus;
+        if (links.length) {
+          const allVendorPaymentsComplete = links.every((link) => {
+            const paid = nextExpenses.filter((expense) => String(expense.eventVendorId) === String(link.id))
+              .reduce((sum, expense) => sum + (Number(expense.amount) || 0), 0);
+            return paid >= (Number(link.agreedCost) || 0);
+          });
+          nextStatus = allVendorPaymentsComplete ? "Completed" : "Inprogress";
+        } else {
+          nextStatus = nextQuotations.some((quotation) => String(quotation.eventId) === String(event.id) && quotation.status === "Confirmed")
+            ? "Confirmed"
+            : "New";
+        }
+        return { ...event, status: nextStatus };
+      });
+      await Promise.allSettled(stagedEvents
+        .filter((event, index) => event.status !== nextEvents[index].status)
+        .map((event) => models.events.update(event.id, { status: event.status })));
       setClients(nextClients);
-      setEvents(nextEvents);
+      setEvents(stagedEvents);
       setTasks(nextTasks);
       setPayments(nextPayments);
       setExpenses(nextExpenses);
@@ -218,7 +238,8 @@ export default function App() {
     let newlyCreatedVendor = null;
     try {
       const event = events.find((item) => String(item.id) === String(data.eventId));
-      if (!event || !["Confirmed", "Inprogress"].includes(event.status)) {
+      const hasConfirmedQuotation = quotations.some((quotation) => String(quotation.eventId) === String(data.eventId) && quotation.status === "Confirmed");
+      if (!event || (!["Confirmed", "Inprogress"].includes(event.status) && !hasConfirmedQuotation)) {
         throw new Error("A confirmed quotation is required before adding a vendor.");
       }
       const vendor = data.vendorData
