@@ -612,7 +612,7 @@ export default function App() {
               currentYear={currentYear}
             />
             <div className="dashboard-grid"><div className="main-column">
-              <UpcomingEvents events={events} query={query} status={status} onQueryChange={setQuery} onStatusChange={setStatus} onViewAll={() => navigate("Events")} />
+              <UpcomingEvents events={events} query={query} status={status} onQueryChange={setQuery} onStatusChange={setStatus} onOpenEvent={setSelectedEventId} onViewAll={() => navigate("Events")} />
               <PendingVendorPayments vendors={vendors} events={events} eventVendors={eventVendors} expenses={expenses} onOpenEvent={setSelectedEventId} onViewVendors={() => navigate("Vendors")} />
             </div><div className="side-column">
               <PriorityTasks tasks={tasks} onToggleTask={toggleTask} onSeeAll={() => navigate("Tasks & checklist")} />
