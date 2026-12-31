@@ -252,6 +252,7 @@ export default function App() {
       }
       const saved = await models.eventVendors.create({
         eventId: data.eventId,
+        ownerId: event.ownerId || event.owner_id,
         vendorId: vendor.id,
         service: data.service || vendor.service,
         agreedCost: data.agreedCost,
