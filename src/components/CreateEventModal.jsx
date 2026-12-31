@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import EventTypeComboBox from "./EventTypeComboBox.jsx";
+import ClientComboBox from "./ClientComboBox.jsx";
 
 const emptyForm = { name: "", clientId: "", type: "Wedding", date: "", venue: "", budget: 0, status: "Planning" };
 
@@ -49,7 +50,7 @@ export default function CreateEventModal({ open, event = null, clients, eventTyp
         <div className="modal-head"><h2 id="modal-title">{event ? "Edit event" : "Create a new event"}</h2><button className="close" type="button" onClick={onClose} aria-label="Close">x</button></div>
         <div className="form-grid">
           <div className="field full"><label htmlFor="event-name">Event name</label><input ref={nameRef} id="event-name" className="control" name="name" value={form.name} onChange={update} required placeholder="e.g. Meera & Arjun's Wedding" /></div>
-          <div className="field"><label htmlFor="event-client">Client</label><select id="event-client" className="control" name="clientId" value={form.clientId} onChange={update} required><option value="">Select a client</option>{clients.map((client) => <option key={client.id} value={client.id}>{client.name}</option>)}</select></div>
+          <div className="field"><label htmlFor="event-client">Client</label><ClientComboBox id="event-client" clients={clients} value={form.clientId} onChange={(clientId) => setForm((current) => ({ ...current, clientId }))} /></div>
           <div className="field"><label htmlFor="event-type">Event type</label><EventTypeComboBox id="event-type" value={form.type} eventTypes={eventTypes} onChange={(type) => setForm((current) => ({ ...current, type }))} /></div>
           <div className="field"><label htmlFor="event-date">Event date</label><input id="event-date" className="control" name="date" type="date" value={form.date} onChange={update} required /></div>
           <div className="field"><label htmlFor="event-venue">Venue / city</label><input id="event-venue" className="control" name="venue" value={form.venue} onChange={update} placeholder="Venue or location" /></div>
