@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import EventTypeComboBox from "./EventTypeComboBox.jsx";
 
 const emptyForm = { name: "", clientId: "", type: "Wedding", date: "", venue: "", budget: 0, status: "Planning" };
 
@@ -49,7 +50,7 @@ export default function CreateEventModal({ open, event = null, clients, eventTyp
         <div className="form-grid">
           <div className="field full"><label htmlFor="event-name">Event name</label><input ref={nameRef} id="event-name" className="control" name="name" value={form.name} onChange={update} required placeholder="e.g. Meera & Arjun's Wedding" /></div>
           <div className="field"><label htmlFor="event-client">Client</label><select id="event-client" className="control" name="clientId" value={form.clientId} onChange={update} required><option value="">Select a client</option>{clients.map((client) => <option key={client.id} value={client.id}>{client.name}</option>)}</select></div>
-          <div className="field"><label htmlFor="event-type">Event type</label><select id="event-type" className="control" name="type" value={form.type} onChange={update}>{!eventTypes.some((item) => item.name === form.type) && <option value={form.type}>{form.type}</option>}{eventTypes.map((item) => <option key={item.id} value={item.name}>{item.name}</option>)}</select></div>
+          <div className="field"><label htmlFor="event-type">Event type</label><EventTypeComboBox id="event-type" value={form.type} eventTypes={eventTypes} onChange={(type) => setForm((current) => ({ ...current, type }))} /></div>
           <div className="field"><label htmlFor="event-date">Event date</label><input id="event-date" className="control" name="date" type="date" value={form.date} onChange={update} required /></div>
           <div className="field"><label htmlFor="event-venue">Venue / city</label><input id="event-venue" className="control" name="venue" value={form.venue} onChange={update} placeholder="Venue or location" /></div>
           <div className="field"><label htmlFor="event-budget">Total event cost (₹)</label><input id="event-budget" className="control" name="budget" type="number" min="0" value={form.budget} readOnly aria-describedby="event-budget-help" /><small id="event-budget-help" className="modal-subtitle">Updated automatically from confirmed quotations.</small></div>
