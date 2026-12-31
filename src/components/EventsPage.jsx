@@ -24,7 +24,7 @@ export default function EventsPage({ events, clients, payments, currentYear, onO
     <section className="client-details-page event-directory-page">
       <section className="welcome clients-welcome">
         <div><div className="eyebrow">Event workspace</div><h1>Events</h1><p>Find an event and open its overview.</p></div>
-        <button className="primary" type="button" onClick={onCreateEvent}><span className="plus">+</span>Create event</button>
+        <button className="primary" type="button" onClick={onCreateEvent}><span className="plus">+</span>Create new event</button>
       </section>
 
       <div className="client-summary-row">
