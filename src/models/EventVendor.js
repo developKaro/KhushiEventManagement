@@ -4,6 +4,7 @@ const fromRow = (row) => row && ({
   ...row,
   eventId: row.event_id,
   vendorId: row.vendor_id,
+  ownerId: row.owner_id,
   agreedCost: Number(row.agreed_cost || 0),
   createdAt: row.created_at,
 });
@@ -15,6 +16,7 @@ const toRow = (link) => {
   return {
     event_id: eventId,
     vendor_id: vendorId,
+    owner_id: link.ownerId || link.owner_id,
     service: cleanText(link.service) || null,
     agreed_cost: Number(link.agreedCost ?? link.agreed_cost) || 0,
     status: link.status || "Planning",
