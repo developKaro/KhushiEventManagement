@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import EventTypeComboBox from "./EventTypeComboBox.jsx";
 import ClientComboBox from "./ClientComboBox.jsx";
 
-const emptyForm = { name: "", clientId: "", type: "Wedding", date: "", venue: "", budget: 0, status: "Planning" };
+const emptyForm = { name: "", clientId: "", type: "Wedding", date: "", venue: "", budget: 0 };
 
 export default function CreateEventModal({ open, event = null, clients, eventTypes = [], onClose, onSave }) {
   const [form, setForm] = useState(emptyForm);
@@ -55,7 +55,7 @@ export default function CreateEventModal({ open, event = null, clients, eventTyp
           <div className="field"><label htmlFor="event-date">Event date</label><input id="event-date" className="control" name="date" type="date" value={form.date} onChange={update} required /></div>
           <div className="field"><label htmlFor="event-venue">Venue / city</label><input id="event-venue" className="control" name="venue" value={form.venue} onChange={update} placeholder="Venue or location" /></div>
           <div className="field"><label htmlFor="event-budget">Total event cost (₹)</label><input id="event-budget" className="control" name="budget" type="number" min="0" value={form.budget} readOnly aria-describedby="event-budget-help" /><small id="event-budget-help" className="modal-subtitle">Updated automatically from confirmed quotations.</small></div>
-          <div className="field"><label htmlFor="event-status">Status</label><select id="event-status" className="control" name="status" value={form.status} onChange={update}><option>Planning</option><option>Confirmed</option><option>Pending</option><option>Completed</option></select></div>
+          
         </div>
         {!clients.length && <p className="auth-copy">Add a client first, then create an event.</p>}
         <div className="modal-actions"><button className="secondary" type="button" onClick={onClose}>Cancel</button><button className="primary" type="submit" disabled={!clients.length || saving}>{saving ? "Saving…" : event ? "Save changes" : "Save event"}</button></div>
